@@ -323,22 +323,6 @@ private theorem finrank_frobeniusSubfield_adjoin_transcendental [PerfectField K]
 
 end AdjoinIndex
 
-private theorem finrank_frobeniusSubfield_eq_of_transcendental {K M : Type*} [Field K] [Field M]
-    [Algebra K M] [PerfectField K] (p : ℕ) [hp : Fact p.Prime] [CharP K p]
-    (t : M) (htr : Transcendental K t)
-    [FiniteDimensional (IntermediateField.adjoin K ({t} : Set M)) M] :
-    haveI : ExpChar M p := expChar_of_injective_algebraMap (algebraMap K M).injective p
-    Module.finrank (frobeniusSubfield M p) M = p := by
-  haveI : ExpChar M p := expChar_of_injective_algebraMap (algebraMap K M).injective p
-  haveI : ExpChar (↥(IntermediateField.adjoin K ({t} : Set M))) p :=
-    expChar_of_injective_algebraMap (algebraMap K _).injective p
-  haveI : FiniteDimensional
-      (frobeniusSubfield (↥(IntermediateField.adjoin K ({t} : Set M))) p)
-      (↥(IntermediateField.adjoin K ({t} : Set M))) :=
-    FiniteDimensional.of_finrank_pos (by
-      rw [finrank_frobeniusSubfield_adjoin_transcendental p htr]; exact hp.out.pos)
-  rw [finrank_frobeniusSubfield_eq (E := ↥(IntermediateField.adjoin K ({t} : Set M))) p,
-    finrank_frobeniusSubfield_adjoin_transcendental p htr]
 
 section PDigitsExists
 

@@ -1,0 +1,43 @@
+namespace WeightTwoCusps.Eisenstein.GP.Level4.Weight7.Char3
+
+open WeightTwoCusps.Eisenstein.Weight7.Level4.Char3 (columns columns_coe coordinates
+  boundary_entries fourier_entries fourth_root dimensionFormula arithmeticDimension forms
+  sum_eq_catalogue)
+
+theorem checkedBoundary : productBoundaryMatrix representatives columns = B := by
+  have reps : representatives = WeightTwoCusps.Eisenstein.Weight7.Level4.Char3.representatives := by
+    funext i
+    fin_cases i <;> decide +kernel
+  rw [reps, boundary_entries]
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;>
+    norm_num [B, BEntries, Coeffs.values, Coeffs.eval, List.foldr, root, fourth_root] <;> ring
+
+theorem checkedFourier : productFourierMatrix degrees columns = A := by
+  change productFourierMatrix WeightTwoCusps.Eisenstein.Weight7.Level4.Char3.degrees columns = A
+  rw [fourier_entries]
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> norm_num [A, AEntries, Coeffs.values, Coeffs.eval, List.foldr]
+
+theorem checkedProduct (i : Fin 4) : ((columns i).val : ℍ → ℂ) = products usedCharacter i := by
+  rw [columns_coe]
+  fin_cases i <;> rfl
+
+theorem checkedCoordinates : C = coordinates := by
+  apply Matrix.ext
+  intro i j
+  fin_cases i <;> fin_cases j <;> norm_num [C, CEntries, Coeffs.values, Coeffs.eval, List.foldr, coordinates]
+
+/-- The freshly exported GP columns form a basis of the actual level-four cusp space. -/
+def certifiedBasis : Module.Basis (Fin 2) ℂ (cuspFormsWithCharacter 7 Conrey.Level4.Char3.character) :=
+  basis columns checkedBoundary checkedFourier (dimensionFormula.trans arithmeticDimension).le
+
+/-- Both exported vectors agree with the explicit Eisenstein products in catalogue order. -/
+theorem certifiedBasis_apply (j : Fin 2) : ((certifiedBasis j).val : ℍ → ℂ) = forms j := by
+  rw [certifiedBasis, basis_apply _ _ _ _ checkedProduct, checkedCoordinates]
+  simp_rw [← checkedProduct]
+  exact sum_eq_catalogue j
+
+end WeightTwoCusps.Eisenstein.GP.Level4.Weight7.Char3

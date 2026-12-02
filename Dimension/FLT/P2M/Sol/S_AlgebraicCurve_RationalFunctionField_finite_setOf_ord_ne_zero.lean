@@ -125,14 +125,6 @@ private def placeInfty' : Place K (RatFunc K) where
     (Valuation.valuationSubring_isDiscreteValuationRing
       (RatFunc.inftyValuation K)).toIsPrincipalIdealRing
 
-private theorem placeInfty'_ne_ofHeightOneSpectrum (w : HeightOneSpectrum K[X]) :
-    placeInfty' K ≠ Place.ofHeightOneSpectrum w := by
-  intro h
-  refine RatFunc.adicValuation_not_isEquiv_infty_valuation w
-    ((Valuation.isEquiv_iff_valuationSubring _ _).mpr ?_)
-  have h2 := congrArg Place.toValuationSubring h
-  rw [Place.ofHeightOneSpectrum_toValuationSubring] at h2
-  exact h2.symm
 
 end PlaceInfty
 

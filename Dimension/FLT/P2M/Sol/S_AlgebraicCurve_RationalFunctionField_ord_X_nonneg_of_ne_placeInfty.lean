@@ -2448,18 +2448,6 @@ theorem indexOfSpecialtyFinite_of_ratFunc_tower :
 end RationalFunctionField
 p2m_reactivate "P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve.RationalFunctionField"
 
-section Gates
-
-variable (K : Type*) [Field K]
-
-variable [DecidableEq (RatFunc K)]
-variable (F : Type*) [Field F] [Algebra K F] [Algebra (RatFunc K) F]
-  [IsScalarTower K (RatFunc K) F]
-
-variable [FiniteDimensional (RatFunc K) F] [Algebra.IsSeparable (RatFunc K) F]
-  [HasPrincipalDivisors K F]
-
-end Gates
 p2m_reactivate "P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve.RationalFunctionField"
 
 end AlgebraicCurve
@@ -2533,18 +2521,6 @@ theorem riemannGenusBounded (hC : ConstantsAreBase K F) : RiemannGenusBounded K 
 end RationalFunctionField
 p2m_reactivate "P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve.RationalFunctionField"
 
-section Gates
-
-variable (K : Type*) [Field K] [DecidableEq (RatFunc K)]
-variable (F : Type*) [Field F] [Algebra K F] [Algebra (RatFunc K) F]
-  [IsScalarTower K (RatFunc K) F]
-  [FiniteDimensional (RatFunc K) F] [Algebra.IsSeparable (RatFunc K) F]
-
-omit [DecidableEq (RatFunc K)] [Algebra (RatFunc K) F] [IsScalarTower K (RatFunc K) F]
-  [FiniteDimensional (RatFunc K) F] [Algebra.IsSeparable (RatFunc K) F] in
-variable [IsCurveOver K F]
-
-end Gates
 p2m_reactivate "P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve P2MW.S_AlgebraicCurve_RationalFunctionField_ord_X_nonneg_of_ne_placeInfty.AlgebraicCurve.RationalFunctionField"
 
 end AlgebraicCurve
@@ -2568,7 +2544,6 @@ open _root_.AlgebraicCurve _root_.P2MW.S_AlgebraicCurve_RationalFunctionField_or
 theorem shared_poleDivisor_apply {K : Type*} {E : Type*} {F : Type*} [Field K] [Field E] [Field F] [Algebra K E] [Algebra K F] [Algebra E F] [IsScalarTower K E F] [Algebra.IsSeparable E F] [HasPrincipalDivisors K F] (T : TranscendenceTower K E F) (w : Place K F) :
     T.poleDivisor w = (w.ramificationIndex E : ℤ) * (Finsupp.single T.v 1) (w.restrict E) :=
   AlgebraicCurve.TranscendenceTower.poleDivisor_apply (K := K) (F := F) (E := E) (T := T) (w := w)
-
 
 flt_end_scopes
 

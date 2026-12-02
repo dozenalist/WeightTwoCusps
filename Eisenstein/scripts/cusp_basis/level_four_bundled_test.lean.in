@@ -1,0 +1,25 @@
+namespace WeightTwoCusps.Eisenstein.GP.Level4.Weight7.Char3
+
+open WeightTwoCusps.Eisenstein.Weight7.Level4.Char3 (columns)
+
+theorem bundledProducts_eq_columns : bundledProducts = columns := by
+  funext i
+  apply Subtype.ext
+  exact DFunLike.coe_injective ((bundledProducts_coe i).trans (checkedProduct i).symm)
+
+/-- The generated bundled columns give the basis with their checked all-cusp and Fourier rows. -/
+def certifiedBundledBasis : Module.Basis (Fin 2) ℂ
+    (cuspFormsWithCharacter 7 Conrey.Level4.Char3.character) :=
+  basisOfBundledEntries (by rw [bundledProducts_eq_columns]; exact checkedBoundary)
+    (by rw [bundledProducts_eq_columns]; exact checkedFourier)
+
+private abbrev principal := raisedFactorCharacter (N := 4)
+  Conrey.Level1.Char1.character Conrey.Level1.Char1.character (by decide)
+
+/-- The level-four corrected factor also yields a split-prime column at `p = 5`. -/
+example : CharacterRealization 4 (principal * principal)
+    (productColumn 4 5 (productFactor 2 Conrey.Level1.Char1.character Conrey.Level1.Char1.character 4)
+      (productFactor 2 Conrey.Level1.Char1.character Conrey.Level1.Char1.character 4)) :=
+  realizedProductColumn (by decide) (by decide) factor4 factor4 5 (Or.inr ⟨by decide, by decide⟩)
+
+end WeightTwoCusps.Eisenstein.GP.Level4.Weight7.Char3

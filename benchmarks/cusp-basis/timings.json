@@ -1,0 +1,140 @@
+{
+  "unit": "ms",
+  "lean": "4.35.0",
+  "pari_gp": "2.19.0 (WSL)",
+  "date": "2026-12-01",
+  "samples": "Each array lists the three fresh Lean processes in execution order.",
+  "cases": {
+    "Empty by parity": {
+      "total": [250, 189, 196]
+    },
+    "Weight 24, plain": {
+      "total": [6776, 5141, 6370],
+      "PARI request and decoding": [1217, 729, 1215],
+      "Fourier and pivot facts": [1804, 1422, 1487],
+      "basis constructor and minor": [2018, 1573, 2013],
+      "cuspidal membership": [1345, 1109, 1347],
+      "dimension bound": [13, 14, 11],
+      "triangularity": [1, 1, 1],
+      "integrality": [1, 1, 1]
+    },
+    "Weight 24, triangular": {
+      "total": [5395, 4665, 4138],
+      "PARI request and decoding": [855, 854, 785],
+      "Fourier and pivot facts": [1847, 1461, 1275],
+      "basis constructor and minor": [1110, 893, 709],
+      "cuspidal membership": [1287, 1188, 1125],
+      "dimension bound": [13, 12, 11],
+      "triangularity": [104, 90, 85],
+      "integrality": [1, 1, 0]
+    },
+    "Weight 24, integral": {
+      "total": [6196, 5450, 5314],
+      "PARI request and decoding": [766, 685, 618],
+      "Fourier and pivot facts": [270, 223, 210],
+      "basis constructor and minor": [1669, 1473, 1585],
+      "cuspidal membership": [1176, 1050, 1048],
+      "dimension bound": [11, 10, 10],
+      "triangularity": [1, 0, 1],
+      "integrality": [2039, 1757, 1600]
+    },
+    "Weight 24, both": {
+      "total": [4488, 3563, 3934],
+      "PARI request and decoding": [791, 711, 636],
+      "Fourier and pivot facts": [328, 277, 290],
+      "basis constructor and minor": [837, 809, 843],
+      "cuspidal membership": [1157, 994, 1268],
+      "dimension bound": [14, 11, 11],
+      "triangularity": [302, 71, 83],
+      "integrality": [723, 499, 598]
+    },
+    "Full modular group, Delta": {
+      "total": [1529, 1440, 1476],
+      "PARI request and decoding": [635, 662, 684],
+      "Fourier and pivot facts": [121, 116, 116],
+      "basis constructor and minor": [412, 349, 370],
+      "cuspidal membership": [159, 133, 129],
+      "dimension bound": [8, 7, 7],
+      "triangularity": [13, 13, 13],
+      "integrality": [1, 0, 1]
+    },
+    "Gamma0 2, weight 8": {
+      "total": [1410, 2047, 1465],
+      "PARI request and decoding": [636, 1104, 674],
+      "Fourier and pivot facts": [130, 150, 120],
+      "basis constructor and minor": [388, 533, 423],
+      "cuspidal membership": [111, 122, 113],
+      "dimension bound": [33, 29, 30],
+      "triangularity": [1, 1, 1],
+      "integrality": [0, 1, 0]
+    },
+    "Transport along a linear equivalence": {
+      "total": [1249, 1382, 1229],
+      "PARI request and decoding": [639, 770, 609],
+      "Fourier and pivot facts": [55, 55, 56],
+      "basis constructor and minor": [368, 400, 424],
+      "cuspidal membership": [62, 71, 61],
+      "dimension bound": [6, 8, 5],
+      "triangularity": [0, 0, 1],
+      "integrality": [1, 1, 0]
+    },
+    "Level 16, corrected weight-two factors": {
+      "total": [4070, 4376, 3818],
+      "PARI request and decoding": [715, 721, 649],
+      "Fourier and pivot facts": [1117, 1312, 1149],
+      "basis constructor and minor": [397, 468, 362],
+      "cuspidal membership": [1179, 1247, 1061],
+      "dimension bound": [86, 83, 62],
+      "triangularity": [387, 346, 299],
+      "integrality": [1, 2, 1]
+    },
+    "Level 8, weight-one factor": {
+      "total": [1604, 1517, 1601],
+      "PARI request and decoding": [753, 686, 723],
+      "Fourier and pivot facts": [294, 290, 287],
+      "basis constructor and minor": [207, 222, 303],
+      "cuspidal membership": [64, 21, 21],
+      "dimension bound": [108, 159, 123],
+      "triangularity": [35, 18, 19],
+      "integrality": [5, 0, 1]
+    },
+    "Level 7, rejected cubic certificate": {
+      "total": [2950, 3171, 3111],
+      "PARI request and decoding": [815, 715, 779],
+      "cyclotomic tables and square witnesses": [1944, 2277, 2132]
+    },
+    "Level 5, supplied cuspidality": {
+      "total": [1225, 1398, 1376],
+      "PARI request and decoding": [611, 742, 696],
+      "Fourier and pivot facts": [123, 109, 122],
+      "basis constructor and minor": [351, 444, 448],
+      "cuspidal membership": [13, 13, 14],
+      "dimension bound": [29, 31, 32],
+      "triangularity": [0, 2, 0],
+      "integrality": [0, 0, 1]
+    },
+    "Level 8, quadratic character": {
+      "total": [21166, 23099, 26266],
+      "PARI request and decoding": [586, 827, 903],
+      "membership witnesses": [572, 584, 711],
+      "Fourier and pivot facts": [7772, 7896, 9204],
+      "basis constructor and minor": [3249, 3699, 4982],
+      "cuspidal membership": [1118, 1237, 1378],
+      "dimension bound": [367, 369, 470],
+      "triangularity": [899, 936, 1060],
+      "integrality": [6104, 7034, 7119]
+    },
+    "Cache four 100-term rows": {
+      "total": [5378, 4647, 4755]
+    },
+    "Look up degree 99": {
+      "total": [70, 70, 69]
+    },
+    "Cache two 100-term rows": {
+      "total": [5325, 4375, 4599]
+    },
+    "Reconstruct from the cached weight-24 basis": {
+      "total": [510, 301, 318]
+    }
+  }
+}

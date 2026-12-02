@@ -41,13 +41,6 @@ instance HasSeparableResidue.of_perfectField_of_isCurveOver [PerfectField K]
     [IsCurveOver K F] : HasSeparableResidue K F :=
   HasSeparableResidue.of_perfectField
 
-section PerfectDischarge
-
-variable [HasCanonicalLocalResidueKStar K F] [HasCanonicalDivisor (K := K) (F := F)]
-  [∀ v : Place K F, v.DCoordGenerates] [Nontrivial Ω[F⁄K]]
-
-end PerfectDischarge
-
 end AlgebraicCurve
 
 end
@@ -65,45 +58,6 @@ open Polynomial IntermediateField
 namespace ModularCurve.Ldgr37Ch
 
 universe u v
-
-section HenselEngine
-
-variable {R : Type u} [CommRing R] [HenselianLocalRing R]
-variable {F : Type v} [Field F] [Algebra F (IsLocalRing.ResidueField R)]
-variable (i : F →+* R)
-variable (hi : (IsLocalRing.residue R).comp i
-  = algebraMap F (IsLocalRing.ResidueField R))
-variable (abar : IsLocalRing.ResidueField R)
-
-include hi
-
-end HenselEngine
-
-section CoefficientEmbedding
-
-variable {R : Type u} [CommRing R] [HenselianLocalRing R]
-variable {F : Type v} [Field F] [Algebra F (IsLocalRing.ResidueField R)]
-variable (i : F →+* R)
-variable (hi : (IsLocalRing.residue R).comp i
-  = algebraMap F (IsLocalRing.ResidueField R))
-variable (abar : IsLocalRing.ResidueField R)
-
-include hi
-
-end CoefficientEmbedding
-
-section SectionIdentity
-
-variable {R : Type u} [CommRing R] [HenselianLocalRing R]
-variable {F : Type v} [Field F] [Algebra F (IsLocalRing.ResidueField R)]
-variable (i : F →+* R)
-variable (hi : (IsLocalRing.residue R).comp i
-  = algebraMap F (IsLocalRing.ResidueField R))
-variable (abar : IsLocalRing.ResidueField R)
-
-include hi
-
-end SectionIdentity
 
 end ModularCurve.Ldgr37Ch
 
@@ -862,13 +816,6 @@ namespace ModularCurve.Ldgr36Si
 
 open AlgebraicCurve
 
-section Generic
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-
-end Generic
-
 end ModularCurve.Ldgr36Si
 
 end
@@ -887,42 +834,6 @@ namespace ModularCurve.Ldgr36Rc
 open AlgebraicCurve
 open ModularCurve.Ldgr35Cs
 open ModularCurve.Ldgr35Cl
-
-section Restriction
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-
-end Restriction
-
-section ReCarve
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-
-end ReCarve
-
-section NoForkTies
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-
-end NoForkTies
-
-section PaymentRewire
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-  [HasCanonicalLocalResidueKStar K F']
-
-end PaymentRewire
-
-section Supply
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-
-end Supply
 
 end ModularCurve.Ldgr36Rc
 
@@ -975,14 +886,6 @@ structure Lg37CompletionSection (v : Place K F) where
   residueHat_lift : ∀ a, lg37_residueHat v (lift a) = a
 
 end CompletionCarrier
-
-section MovedCarrier
-
-variable {K K' F' : Type*} [Field K] [Field K'] [Field F']
-  [Algebra K K'] [Algebra K' F'] [Algebra K F'] [IsScalarTower K K' F']
-variable [HasCanonicalLocalResidueKStar K F']
-
-end MovedCarrier
 
 end ModularCurve.Lg37
 
@@ -2128,13 +2031,6 @@ noncomputable def canonicalLocalResidueDataKStar (v : Place K F)
   res_of_mem _f hf := resStar_of_mem v S hf
   res_simplePole f hf := resStar_simplePole v S f hf
   res_higherPoleMonomial _n hn := resStar_higherPoleMonomial v S hn
-
-section WitnessW
-variable {v : Place K F} {ℓ : v.toValuationSubring}
-  (hℓ : IsLocalRing.residue v.toValuationSubring ℓ ∉ Set.range (algebraMap K v.ResidueField))
-include hℓ
-
-end WitnessW
 
 end ModularCurve.KwNo6Pin
 

@@ -11,7 +11,8 @@ public meta import Mathlib.Tactic.Translate.Attributes
 # Entry lemmas for coefficient prefixes and finite eta bases
 
 `@[eta_simps]` on `h : first_coeffs m f = [...]` generates the simp lemmas
-`h_coeff_0`, ..., `h_coeff_{m-1}`. On `b : Module.Basis (Fin n) R M`, it
+`h_coeff_0`, ..., `h_coeff_{m-1}`, stripping a trailing `_first_coeffs` from
+`h` if present. On `b : Module.Basis (Fin n) R M`, it
 generates `b_0`, ..., `b_{n-1}`, simplifying the constructor at each index.
 Parameters and hypotheses of the original declaration are retained.
 Vector-based constructors reuse their coercion equality once, without
@@ -99,12 +100,15 @@ private def etaSimps (src : Name) (ref : Syntax) : MetaM (Array Name) := do
       let entries ← prefixEntries rhs
       unless entries.size == n do
         throwError "eta_simps: expected {n} coefficients, found {entries.size}"
+      let baseName := match src with
+        | .str ns name => Name.str ns (name.dropSuffix "_first_coeffs").toString
+        | _ => src
       for i in [:n] do
         let index := toExpr i
         let bound ← mkDecideProof (← mkAppM ``LT.lt #[index, count])
         let proof ← mkAppM ``qExpansion_coeff_eq_of_first_coeffs #[value, index, bound]
         let some (_, coeff, _) := (← inferType proof).eq? | unreachable!
-        let name := src.appendAfter s!"_coeff_{i}"
+        let name := baseName.appendAfter s!"_coeff_{i}"
         addEntryLemma name ref info.levelParams params (← mkEq coeff entries[i]!) proof
         generated := generated.push name
       return generated

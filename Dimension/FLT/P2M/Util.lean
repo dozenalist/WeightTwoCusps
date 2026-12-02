@@ -36,32 +36,6 @@ elab "p2m_exact_reverting " e:term : tactic => do
     g'.assign v
   replaceMainGoal []
 
-open Lean Elab Command Meta in
-elab "#p2m_type_eq " a:ident b:ident : command => liftTermElabM do
-  let some ia := (← getEnv).find? a.getId | throwError m!"#p2m_type_eq: unknown constant {a.getId}"
-  let some ib := (← getEnv).find? b.getId | throwError m!"#p2m_type_eq: unknown constant {b.getId}"
-  let la ← ia.levelParams.mapM fun _ => mkFreshLevelMVar
-  let lb ← ib.levelParams.mapM fun _ => mkFreshLevelMVar
-  let ta := ia.type.instantiateLevelParams ia.levelParams la
-  let tb := ib.type.instantiateLevelParams ib.levelParams lb
-  if ← isDefEq ta tb then
-
-    let mut pinned : Array String := #[]
-    let mut seen : Array Level := #[]
-    for l in la, nm in ia.levelParams do
-      let l' ← instantiateLevelMVars l
-      match l' with
-      | .mvar _ => if seen.contains l' then pinned := pinned.push s!"{nm} (identified with another)" else seen := seen.push l'
-      | _ => pinned := pinned.push s!"{nm} := {l'}"
-    if pinned.isEmpty then
-      logInfo m!"P2M_TYPE_EQ {a.getId} {b.getId}"
-    else
-      throwError m!"P2M_UNDERGENERAL: the statement's universes {pinned} had to be specialised to match the proof — the proof is less general than the card"
-  else
-    throwError m!"P2M_TYPE_MISMATCH\n  {a.getId} : {ta}\n  {b.getId} : {tb}"
-
-open Lean Elab Command in
-elab "p2m_ns " s:str : command => modifyEnv fun env => env.registerNamespace s.getString.toName
 open Lean Elab Command in
 def p2mOpenCore (s : String) : CommandElabM Unit := do
   for w in s.splitOn " " do
@@ -74,30 +48,6 @@ def p2mOpenCore (s : String) : CommandElabM Unit := do
     activateScoped ns
 open Lean Elab Command in
 elab "p2m_open " s:str : command => p2mOpenCore s.getString
-
-open Lean Elab Command in
-elab "p2m_export_all " n:str s:str : command => do
-  let env ← getEnv
-  let short := s.getString.toName
-  let base := n.getString.toName ++ short
-  let cur ← getCurrNamespace
-  let mut al : Array (Name × Name) := #[]
-  for (c, _) in env.constants.map₂.toList do
-    let u := (privateToUserName? c).getD c
-    if base.isPrefixOf u && u != base && !u.isInternalDetail then
-      al := al.push (cur ++ short ++ u.replacePrefix base Name.anonymous, c)
-  modifyEnv fun env => al.foldl (fun env p => addAlias env p.1 p.2) env
-
-open Lean Elab Command Meta in
-elab "#p2m_type_eq_warn " a:ident b:ident : command => liftTermElabM do
-  let some ia := (← getEnv).find? a.getId | throwError m!"#p2m_type_eq_warn: unknown constant {a.getId}"
-  let some ib := (← getEnv).find? b.getId | throwError m!"#p2m_type_eq_warn: unknown constant {b.getId}"
-  let la ← ia.levelParams.mapM fun _ => mkFreshLevelMVar
-  let lb ← ib.levelParams.mapM fun _ => mkFreshLevelMVar
-  let ta := ia.type.instantiateLevelParams ia.levelParams la
-  let tb := ib.type.instantiateLevelParams ib.levelParams lb
-  if ← isDefEq ta tb then logInfo m!"P2M_TYPE_EQ {a.getId} {b.getId}"
-  else logWarning m!"P2M_DUP_TYPE_MISMATCH (non-fatal)\n  {a.getId} : {ta}\n  {b.getId} : {tb}"
 
 open Lean Elab Command in
 elab "p2m_alias " a:str n:str : command => do

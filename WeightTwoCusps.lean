@@ -2,6 +2,7 @@ module
 
 
 public import Dimension
+public import Eisenstein
 public import WeightTwoCusps.Tactic
 public import WeightTwoCusps.CuspVanishing
 public import WeightTwoCusps.EtaQuotient

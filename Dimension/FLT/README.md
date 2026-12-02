@@ -11,7 +11,7 @@ at revision `6e837e75355538c7f80bab5b956861e86c4eacc2`:
 - `ModularCurve.Period.exists_basis_parabolicHoms_castAddHom_comp`
 
 The original import closure had 439 Lean modules. The current extraction has
-178 modules and about 87,400 lines, including three local import bundles
+176 modules and about 83,300 lines, including three local import bundles
 and one command helper.
 The original library is not a Lake dependency. External imports use Mathlib
 and Lean core only; each copied file has a provenance header.
@@ -34,6 +34,9 @@ mathematical declarations.
 These are deliberate restrictions of the copied results to the hypotheses
 needed here. Other changes port the source to Lean/Mathlib 4.35.0, including
 module visibility, renamed APIs, and proof elaboration adjustments.
+
+Unused private helpers, unused extraction commands, and sections containing
+only variable declarations have also been removed.
 
 The rational-function residue-degree theorem is a short corollary of the
 curve-over-a-field result, removing a separate 1,300-line proof and eleven

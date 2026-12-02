@@ -116,8 +116,7 @@ private def coefficientMatrixEntries? (n : Nat) (matrix : Expr) :
     let mut prefix? ← do
       unless periodOne do return none
       let .const name _ := f.getAppFn | return none
-      let extended := name.appendAfter "_basis_coeffs"
-      let name := if (← getEnv).contains extended then extended else name.appendAfter "_first_coeffs"
+      let name := name.appendAfter "_first_coeffs"
       unless (← getEnv).contains name do return none
       let proof ← mkConstWithFreshMVarLevels name
       let some (_, lhs, rhs) := (← inferType proof).eq? | return none

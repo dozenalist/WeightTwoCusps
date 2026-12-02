@@ -1,7 +1,5 @@
 module
 
-public import WeightTwoCusps.Levels.HasEtaQuotientBasis.«462».Coefficients
-
 public import WeightTwoCusps.Levels.HasEtaQuotientBasis.«462».New.«462_eta_1m2_2p3_3p1_6m1_7p3_11p2_14m2_21m1_22m1_33m1_42p1_66p1_77m1_154p2_231p1_462m1»
 public import WeightTwoCusps.Levels.HasEtaQuotientBasis.«462».Old.«42_eta_1m2_2p4_3p1_6m1_7p4_14m2_21m1_42p1_old_462_1»
 public import WeightTwoCusps.Levels.HasEtaQuotientBasis.«462».New.«462_eta_1m1_2p1_3p1_11p2_21p2_22m1_42m1_77p1_231m1_462p1»
@@ -404,5 +402,6 @@ open UpperHalfPlane
     cuspForm_42_eta_1m1_2p2_3p2_6m1_7m1_14p2_21p2_42m1_old_462_11,
     cuspForm_11_2_a_a_old_462_42,
     cuspForm_14_2_a_a_old_462_33]
+
 
 end WeightTwoCusps

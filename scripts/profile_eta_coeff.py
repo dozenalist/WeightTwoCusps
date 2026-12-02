@@ -109,10 +109,22 @@ private def etaUnitTable (N : Nat) (r : Expr) (p : Nat) : MetaM EtaCoefficientTa
                         WRAPPER + "\nend WeightTwoCusps.EtaProfile")
     (OUT / "EtaCoefficientProfile.lean").write_text(text, encoding="utf-8")
 
-    prefixes = (ROOT / "WeightTwoCusps/Levels/HasEtaQuotientBasis/462/Coefficients.lean").read_text(encoding="utf-8")
-    prefixes = replace_once(prefixes, "module\n", "module\n\npublic import EtaCoefficientProfile\n")
-    prefixes = replace_once(prefixes, "set_option maxRecDepth 4096",
-                            "set_option Elab.async false\nset_option maxRecDepth 4096")
+    basis = (ROOT / "WeightTwoCusps/Levels/HasEtaQuotientBasis/462/Basis.lean").read_text(encoding="utf-8")
+    imports = re.findall(
+        r"(?m)^public import (WeightTwoCusps\.Levels\.HasEtaQuotientBasis\.«462»\.(?:New|Old)\.\S+)$",
+        basis)
+    statements = []
+    for module in imports:
+        path = ROOT.joinpath(*(part.strip("«»") for part in module.split("."))).with_suffix(".lean")
+        source = path.read_text(encoding="utf-8")
+        statements.extend(re.findall(
+            r"(?m)^@\[eta_simps\] (theorem \S+_first_coeffs[\s\S]*? := by\s+eta_coeff)\b",
+            source))
+    prefixes = ("module\n\npublic import EtaCoefficientProfile\n"
+                + "\n".join(f"public import {module}" for module in imports)
+                + "\n\nset_option Elab.async false\nset_option maxRecDepth 4096\n"
+                  "public section\nnoncomputable section\nnamespace WeightTwoCusps\n\n"
+                + "\n\n".join(statements) + "\n\nend WeightTwoCusps\n")
     pattern = r"(?m)^theorem (\S+)([\s\S]*? := by\s+)eta_coeff\b"
     def profile_theorem(match):
         label = match[1]

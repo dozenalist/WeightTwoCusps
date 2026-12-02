@@ -12,6 +12,11 @@ All project declarations below are in the `WeightTwoCusps` namespace.
   `gamma0Dimension`, `gamma1Dimension`, and `gammaDimension` compute their
   dimensions; the matching `*_dimension_formula` theorems prove the formulas
   at every positive level. The proofs live in [Dimension/](Dimension/).
+- `CharacterDimension.finrank_eq_cuspDim` computes the dimension of
+  `S_k(Γ₀(N), χ)` for every positive level, complex Dirichlet character and
+  integer weight `k ≥ 2`. The rational and classical character-sum versions
+  are `finrank_eq_formula` and `finrank_eq_cohenOesterle` in the same namespace.
+  [Character dimension theorems and examples](Dimension/Character/README.md)
 - `etaQuotient N r` is the product of `η(mz)^r(m)` over divisors of `N`.
   For `r : Fin N → ℤ`, entry `m - 1` gives the exponent at `m`.
   `etaQuotientMF` and `etaQuotientCuspForm` bundle the product using checked

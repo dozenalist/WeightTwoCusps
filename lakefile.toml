@@ -19,6 +19,15 @@ name = "Determinant"
 git = "https://github.com/dozenalist/Determinant.git"
 rev = "e5b3eb11ff984bbc41fc21775d4e69469d65c8ce"
 
+[[require]]
+name = "TauCeti"
+git = "https://github.com/TauCetiProject/TauCeti.git"
+rev = "040e460d13a512f97280ca701265d75f71114490"
+
+[[lean_lib]]
+name = "Eisenstein"
+leanOptions = { weak.linter.style.header = false }
+
 [[lean_lib]]
 name = "WeightTwoCusps"
 

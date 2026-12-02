@@ -323,14 +323,6 @@ private def residueFieldEquivQuotientCenter (hw : w.restrict F = v) :
   (Ideal.quotEquivOfEq (ker_residueOfCenter hw).symm).trans
     ((residueOfCenter hw).quotientKerEquivOfSurjective (surjective_residueOfCenter hw))
 
-private theorem residueFieldEquivQuotientCenter_mk (hw : w.restrict F = v)
-    (c : integralClosureAt F' v) :
-    residueFieldEquivQuotientCenter hw (Ideal.Quotient.mk _ c) = residueOfCenter hw c := by
-  show ((residueOfCenter hw).quotientKerEquivOfSurjective (surjective_residueOfCenter hw))
-    ((Ideal.quotEquivOfEq (ker_residueOfCenter hw).symm) (Ideal.Quotient.mk _ c))
-      = residueOfCenter hw c
-  rw [Ideal.quotEquivOfEq_mk]
-  exact RingHom.quotientKerEquivOfSurjective_apply_mk _ c
 
 private def placeCongrEquiv {u u' : Place K F} (h : u = u') :
     u.toValuationSubring ≃+* u'.toValuationSubring where
@@ -349,13 +341,6 @@ private def restrictResidueFieldEquiv (hw : w.restrict F = v) :
     (w.restrict F).ResidueField ≃+* IsLocalRing.ResidueField v.toValuationSubring :=
   IsLocalRing.ResidueField.mapEquiv (placeCongrEquiv hw)
 
-omit [FiniteDimensional F F'] in
-private theorem restrictResidueFieldEquiv_residue (hw : w.restrict F = v)
-    (a : (w.restrict F).toValuationSubring) :
-    restrictResidueFieldEquiv hw (IsLocalRing.residue _ a)
-      = IsLocalRing.residue _ (placeCongrEquiv hw a) := by
-  simp only [restrictResidueFieldEquiv, IsLocalRing.ResidueField.mapEquiv_apply,
-    IsLocalRing.ResidueField.map_residue, RingEquiv.coe_toRingHom]
 
 private theorem inertiaDeg_eq_inertiaDeg_fiberCenter (hw : w.restrict F = v) :
     w.inertiaDeg F =

@@ -17,8 +17,8 @@ $taskOutput = Join-Path $taskRoot '.lake/eta-opt'
 [IO.Directory]::CreateDirectory($taskOutput) | Out-Null
 $taskUtf8 = New-Object Text.UTF8Encoding($false)
 $taskCases = Get-Content -Raw -Encoding utf8 'benchmarks/eta-coeff/level462-cases.json' | ConvertFrom-Json
-$taskImports = Get-Content -Encoding utf8 'WeightTwoCusps/Levels/HasEtaQuotientBasis/462/Coefficients.lean' |
-    Where-Object { $_ -match '^public import ' }
+$taskImports = Get-Content -Encoding utf8 'WeightTwoCusps/Levels/HasEtaQuotientBasis/462/Basis.lean' |
+    Where-Object { $_ -match '^public import WeightTwoCusps\.Levels\.HasEtaQuotientBasis\.[^.]+\.(New|Old)\.' }
 $taskSource = "module`n$($taskImports -join "`n")`npublic meta import EtaBenchTimer`npublic import $TacticModule`n"
 $taskSource += @'
 set_option Elab.async false

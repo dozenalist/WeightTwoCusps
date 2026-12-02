@@ -53,12 +53,6 @@ private theorem _root_.AlgebraicCurve.Place.mem_iff_adicValuation_le_one' {f : F
   exact Valuation.mem_valuationSubring_iff _ _
 
 p2m_export "AlgebraicCurve.Place" "mem_iff_adicValuation_le_one'"
-private theorem adicValuation_isRankOneDiscrete' : v.adicValuation.IsRankOneDiscrete :=
-  IsDiscreteValuationRing.isRankOneDiscrete v.toValuationSubring F
-
-private theorem adicValuation_isTrivialOn' : v.adicValuation.IsTrivialOn K :=
-  Valuation.IsTrivialOn.of_le_one v.adicValuation fun a =>
-    v.mem_iff_adicValuation_le_one'.mp (v.algebraMap_mem' a)
 
 private theorem _root_.AlgebraicCurve.Place.isEquiv_adicValuation_of_valuationSubring_eq' {Γ : Type*}
     [LinearOrderedCommGroupWithZero Γ] {w : Valuation F Γ}
@@ -67,27 +61,6 @@ private theorem _root_.AlgebraicCurve.Place.isEquiv_adicValuation_of_valuationSu
     (h.trans v.adicValuation_valuationSubring'.symm)
 
 p2m_export "AlgebraicCurve.Place" "isEquiv_adicValuation_of_valuationSubring_eq'"
-private theorem ord_eq_zero_iff_adicValuation_eq_one' {f : F} (hf : f ≠ 0) :
-    v.ord f = 0 ↔ v.adicValuation f = 1 := by
-  simp only [ord, neg_eq_zero]
-  constructor
-  · intro h
-    have h2 := exp_log (v.adicValuation_ne_zero hf)
-    rw [h, exp_zero] at h2
-    exact h2.symm
-  · intro h
-    rw [h, log_one]
-
-section OfHeightOneSpectrum
-
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Algebra R F] [IsFractionRing R F]
-  [Algebra K R] [IsScalarTower K R F]
-
-private theorem isEquiv_adicValuation_ofHeightOneSpectrum' (w : HeightOneSpectrum R) :
-    (w.valuation F).IsEquiv (ofHeightOneSpectrum (K := K) w).adicValuation :=
-  (ofHeightOneSpectrum (K := K) w).isEquiv_adicValuation_of_valuationSubring_eq' rfl
-
-end OfHeightOneSpectrum
 
 end Place
 
@@ -150,7 +123,6 @@ open _root_.AlgebraicCurve _root_.P2MW.S_AlgebraicCurve_RationalFunctionField_ex
 theorem solution {K : Type*} [Field K] :
     ∃ v : Place K (RatFunc K), ∀ w : IsDedekindDomain.HeightOneSpectrum (Polynomial K), v ≠ Place.ofHeightOneSpectrum w :=
   AlgebraicCurve.RationalFunctionField.rowMain
-
 
 flt_end_scopes
 

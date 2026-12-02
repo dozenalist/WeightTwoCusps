@@ -257,7 +257,7 @@ For **every** form, including oldforms, supply:
   Compute the list from the eta product or
   lift, and let Lean certify it. Never insert an unchecked placeholder.
 - The attribute generates all 100 `@[simp]` theorems
-  `<name>_first_coeffs_coeff_0` through `<name>_first_coeffs_coeff_99`.
+  `<name>_coeff_0` through `<name>_coeff_99`.
   Each proof extracts an entry from the checked prefix; do not write
   individual coefficient lemmas or recompute coefficients for them.
   `WeightTwoCusps.Tactic.EtaCoefficient` also imports this attribute.

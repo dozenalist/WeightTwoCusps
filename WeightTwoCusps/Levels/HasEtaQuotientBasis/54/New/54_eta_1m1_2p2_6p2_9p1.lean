@@ -38,4 +38,6 @@ abbrev cuspForm_54_eta_1m1_2p2_6p2_9p1 : gamma0CuspForms 54 :=
      0, 0, 6, 0, 0, 0, 8, 0, 3, 0, 0, 4, 0, 0, -6, 0, 0, -1, -6, 0] := by
   eta_coeff
 
+#check cuspForm_54_eta_1m1_2p2_6p2_9p1_coeff_0
+
 end WeightTwoCusps

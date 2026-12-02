@@ -29,7 +29,7 @@ def namedCoefficients : List ℂ := [2, -3]
 example (f : ℍ → ℂ) (h : first_coeffs 2 f = namedCoefficients) :
     (qExpansion 1 f).coeff 1 = -3 := named_coeff_1 f h
 
-@[eta_simps] theorem hundred (f : ℍ → ℂ)
+@[eta_simps] theorem hundred_first_coeffs (f : ℍ → ℂ)
     (h : first_coeffs 100 f = List.replicate 100 0) :
     first_coeffs 100 f = List.replicate 100 0 := h
 
