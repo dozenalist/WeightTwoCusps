@@ -155,7 +155,9 @@ recursion depth; the default heartbeat limit is retained.
 The regression suites cover empty and singular matrices, row swaps, bad primes,
 rational denominator clearing, arbitrary characteristic-zero coefficient fields,
 symbolic triangular matrices, finite fields, and coefficient-prefix reuse.
-See `OPTIMIZATION_PROGRESS.md` for large-matrix timings and level-462 checks.
+The [level-462 basis](../Levels/HasEtaQuotientBasis/462/Basis.lean) uses
+`cuspFormBasis` with 89 vectors. The [level validation script](../../scripts/ValidateLevels.ps1)
+builds the exported bases and checks their axiom dependencies.
 
 The design follows the separation between candidate generation and proof
 checking in [Mathlib's echelon certificates](https://leanprover-community.github.io/mathlib4_docs/Mathlib/Tactic/Echelon/Cert.html).

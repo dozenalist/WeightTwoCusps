@@ -12,7 +12,6 @@ $taskTargets = @(
     'WeightTwoCusps',
     'WeightTwoCusps.Tactic.BasicTests',
     'WeightTwoCusps.Tactic.EtaCoefficientTests',
-    'WeightTwoCusps.Tactic.EtaCoefficientBenchmarks',
     'WeightTwoCusps.Tactic.FirstCoeffsTests',
     'WeightTwoCusps.Tactic.EtaOldformTests',
     'WeightTwoCusps.Oldforms.Tests',
@@ -21,6 +20,7 @@ $taskTargets = @(
     'WeightTwoCusps.Tactic.BasisDeterminantTests',
     'WeightTwoCusps.Levels.Tests'
 )
+[void][IO.Directory]::CreateDirectory((Join-Path $taskRoot '.lake'))
 $taskBuildLog = Join-Path $taskRoot '.lake/LevelValidationBuild.log'
 & lake --log-level=error build @taskTargets *> $taskBuildLog
 if ($LASTEXITCODE -ne 0) { throw "Library/regression build failed; see $taskBuildLog" }

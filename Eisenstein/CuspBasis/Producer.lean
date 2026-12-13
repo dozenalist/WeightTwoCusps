@@ -1,9 +1,11 @@
 module
 
-public meta import Determinant.Tactic.Bridge
-public meta import Lean.Util.Path
+public meta import Eisenstein.CuspBasis.ProductData
+public meta import Eisenstein.CuspBasis.Search
+public meta import Eisenstein.CuspBasis.Search.CertifiedOutput
+public meta import Lean.Data.Json
 
-/-! # Data-only interface to the on-demand PARI search -/
+/-! # On-demand certificates from the native Lean product search -/
 
 public meta section
 open Lean
@@ -16,14 +18,6 @@ structure CharacterData where
   exponents : Array Int
   deriving FromJson, Inhabited
 
-abbrev Label := Nat × Nat
-structure Factor where
-  weight : Nat
-  alpha : Label
-  beta : Label
-  dilation : Nat
-  deriving Inhabited, BEq
-
 def label (j : Json) : Except String Label := do
   let #[f,a] ← j.getArr? | throw "invalid character descriptor"
   return (← f.getNat?, ← a.getNat?)
@@ -32,11 +26,6 @@ instance : FromJson Factor where
   fromJson? j := do
     let #[w,a,b,t] ← j.getArr? | throw "invalid Eisenstein factor descriptor"
     return ⟨← w.getNat?, ← label a, ← label b, ← t.getNat?⟩
-
-structure Product where
-  left : Factor
-  right : Factor
-  deriving Inhabited
 
 instance : FromJson Product where
   fromJson? j := do
@@ -87,42 +76,75 @@ structure Response where
   root_den : Array Nat
   deriving FromJson
 
-def request (N w a : Nat) (expected : Option Nat) (upper integral : Bool) : CoreM Response := do
-  let paths := (← getSrcSearchPath) ++ [← IO.Process.getCurrentDir]
-  let source ← findLean paths `Eisenstein.CuspBasis.Producer
-  let some root := source.parent >>= System.FilePath.parent >>= System.FilePath.parent
-    | throwError "cusp_basis: could not find the package containing the PARI scripts"
-  let root ← IO.FS.realPath root
-  let script := "Eisenstein/scripts/cusp_basis/"
-  let (cmd,args) := if System.Platform.isWindows then
-    ("powershell.exe", #["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", script ++ "Invoke-Pari.ps1"])
-    else ("gp", #["-fq", "-s", "256M", script ++ "request.gp"])
-  let input := String.intercalate "\n" ([N,w,a,upper.toNat,integral.toNat,100].map toString) ++ "\n"
-  let output ← Determinant.Tactic.runProducer
-    { executable := cmd, arguments := args, workingDirectory := root.toString, timeoutMs := 120000 } input
-  if output.exitCode != 0 then throwError "cusp_basis: PARI search failed\n{output.stderr}{output.stdout}"
-  let .ok json := Json.parse output.stdout | throwError "cusp_basis: expected a JSON certificate from PARI"
-  let r : Response ← ofExcept (fromJson? json)
-  unless r.version == 1 && (r.level,r.weight,r.conrey) == (N,w,a) &&
-      r.upper_triangular == upper.toNat && r.integral == integral.toNat && r.count == 100 do
-    throwError "cusp_basis: response does not match the request"
-  if let some d := expected then
-    unless r.dimension == d do
-      throwError "cusp_basis: the goal has Fin {d}, but PARI computed dimension {r.dimension}"
-  let d := r.dimension
-  unless r.field_order > 0 && r.coordinates.size == d && r.pivot_rows.size == d &&
-      r.pivot_rows.all (fun p ↦ 0 < p && p ≤ r.sturm_bound) &&
-      r.pivot_inverse.size == d && r.pivot_inverse.all (·.size == d) &&
-      r.pivot_coeffs.size == d && r.pivot_coeffs.all (·.size == d) &&
-      r.prefixes.size == d && r.prefixes.all (·.size == 100) do
-    throwError "cusp_basis: incorrect dimensions in certificate"
-  if integral && (r.integral_multipliers.size != d ||
-      r.factor_denominators.size != r.products.size || r.factor_constant_numerators.size != r.products.size) then
-    throwError "cusp_basis: incomplete all-degree denominator witnesses"
-  unless r.square_products.isEmpty && r.square_coordinates.isEmpty ||
-      r.square_coordinates.size == d && r.square_coordinates.all (fun col ↦
-        col.all fun (i, _) ↦ 0 < i && i ≤ r.square_products.size) do
-    throwError "cusp_basis: invalid square certificate"
-  return r
+private def rational (p : Poly) : Except String ℚ :=
+  match p with
+  | [] => .ok 0
+  | [q] => .ok q
+  | _ => .error "cusp_basis: +integral needs rational product coordinates"
+
+private def constant (ctx : Search.FourierContext) (f : Factor) : Except String ℚ := do
+  unless ctx.tables[f.alpha]!.order ≤ 2 && ctx.tables[f.beta]!.order ≤ 2 do
+    throw "cusp_basis: +integral needs integer-valued factor characters"
+  rational (Search.factorReference ctx f 0)[0]!
+
+/-- Use the sparse coordinates and the cached Fourier rows from the same Lean search.
+Integral normalization clears the denominator of every summand, including the two
+factor constants. Each column and its entire Fourier table receive the same scale. -/
+def request (N k a : Nat) (expected : Option Nat) (upper integral : Bool) (includeInverse := true)
+    (last : Option Nat := some 99) : CoreM Response := do
+  let output ← ofExcept <| Search.certifiedBasisWithExpansion N k a last false true
+  let (b, rows) := output.val
+  let d := b.coordinates.size
+  if let some n := expected then
+    unless n == d do throwError "cusp_basis: the goal has Fin {n}, but Lean computed dimension {d}"
+  let used := (Array.range b.products.size).filter fun i ↦
+    b.coordinates.any (fun xs ↦ xs.any (fun t ↦ t.1 == i + 1))
+  let products := used.map (fun i ↦ b.products[i]!.factors)
+  let labels := ((N,a) :: products.toList.flatMap (fun t ↦
+    [t.left.alpha, t.left.beta, t.right.alpha, t.right.beta])).eraseDups
+  let tables ← ofExcept (Search.tablesForLabels labels)
+  let characters := labels.toArray.map fun l ↦
+    let c := tables[l]!
+    CharacterData.mk l.1 l.2 c.order (c.exponents.map Int.ofNat)
+  let ctx := Search.FourierContext.ofOrder b.fieldOrder tables
+  let constants ← if integral then ofExcept <| products.mapM fun p ↦
+      return (← constant ctx p.left, ← constant ctx p.right)
+    else pure #[]
+  let mut coordinates := #[]
+  let mut prefixes := #[]
+  let mut multipliers := #[]
+  let mut scales := #[]
+  for j in [:d] do
+    let xs := b.coordinates[j]!.map fun (id, c) ↦ (used.idxOf (id - 1) + 1, c)
+    let mut scale : Nat := 1
+    let mut cleared := #[]
+    if integral then
+      for (id, c) in xs do
+        let (l, r) := constants[id-1]!
+        let q := (← ofExcept (rational c)) / (l.den * r.den : Nat)
+        scale := scale.lcm q.den
+        cleared := cleared.push (id, q)
+      multipliers := multipliers.push (cleared.map fun (id, q) ↦ (id, toString (q * scale).num))
+    let scalar (p : Poly) : Scalar := ⟨(Poly.scale scale p).toArray⟩
+    coordinates := coordinates.push (xs.map fun (i,c) ↦ (i, scalar c))
+    prefixes := prefixes.push (rows[j]!.map scalar)
+    scales := scales.push scale
+  let minor := (Array.range d).map fun i ↦ (Array.range d).map fun j ↦
+    if i == j then Scalar.mk #[((scales[j]! : Nat) : ℚ)] else Scalar.mk #[]
+  let inverse := if includeInverse then minor.map (fun row ↦ row.map fun s ↦
+    ⟨s.coeffs.map (fun q ↦ q⁻¹)⟩) else #[]
+  let m := b.fieldOrder
+  let divs := (Search.divisors m).filter (· < m)
+  let factors (sign : ℤ) := (divs.filter fun t ↦ ArithmeticFunction.moebius (m / t) == sign).toArray
+  return {
+    version := 1, level := N, weight := k, conrey := a, dimension := d,
+    field_order := m, sturm_bound := b.sturmBound, upper_triangular := upper.toNat,
+    integral := integral.toNat, count := last.getD b.sturmBound + 1, products, coordinates, characters,
+    pivot_rows := b.pivotRows, pivot_inverse := inverse, pivot_coeffs := minor, prefixes,
+    factor_denominators := constants.map (fun (l,r) ↦ (toString l.den, toString r.den)),
+    factor_constant_numerators := constants.map (fun (l,r) ↦ (toString l.num, toString r.num)),
+    integral_multipliers := multipliers, square_products := #[], square_coordinates := #[],
+    root_lower := (TauCeti.cyclotomicCoeffs m).tail.reverse.toArray.map Neg.neg,
+    root_num := factors 1, root_den := factors (-1) }
 
 end WeightTwoCusps.Eisenstein.CuspBasis

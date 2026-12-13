@@ -49,6 +49,20 @@ private theorem modular_eq_of_prefix (a b : modFormCharSpace k χ.toUnitHom) {p 
   exact (qExpansion_coeff_eq_of_first_coeffs he n hlt).trans
     (qExpansion_coeff_eq_of_first_coeffs rfl n hlt).symm
 
+/-- A checked cusp form with the same Sturm prefix realizes the given modular expression. -/
+theorem memberOfCuspPrefix {F G : ℍ → ℂ} {count : ℕ} (a : CharacterRealization k χ F)
+    (hg : ∃ g : cuspFormsWithCharacter k χ, (g.val : ℍ → ℂ) = G)
+    (hc : characterSturmBound k N < count) (he : first_coeffs count F = first_coeffs count G) :
+    ∃ f : cuspFormsWithCharacter k χ, (f.val : ℍ → ℂ) = F := by
+  obtain ⟨g, rfl⟩ := hg
+  let C := cuspToModFormCharSpace (k : ℤ) χ.toUnitHom g
+  have hC : (C.val : ℍ → ℂ) = (g.val : ℍ → ℂ) := by
+    rw [show C.val = _ from coe_cuspToModFormCharSpace (k : ℤ) χ.toUnitHom g]
+    rfl
+  have eq : a.val = C := modular_eq_of_prefix _ _ hc (by rw [a.property, hC]; exact he)
+  exact ⟨g, hC.symm.trans ((congrArg (fun z : modFormCharSpace k χ.toUnitHom ↦ (z.val : ℍ → ℂ))
+    eq.symm).trans a.property)⟩
+
 private theorem constantTerm_square {w l : ℤ} (hw : w + w = l)
     (a : ModularForm (Gamma1 N) w) (s : ModularForm (Gamma1 N) l)
     (hs : ⇑s = ⇑a * ⇑a) (γ : Matrix.SpecialLinearGroup (Fin 2) ℤ) :

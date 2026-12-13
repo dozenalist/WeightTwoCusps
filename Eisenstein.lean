@@ -14,3 +14,5 @@ public import Eisenstein.CuspBasis.HeckeColumn
 public import Eisenstein.OrdinaryWeightTwo
 public import Eisenstein.ProductFactorBoundary
 public import Eisenstein.FactorFourier
+
+/-! # Eisenstein series, cusp bases and coefficient tactics -/

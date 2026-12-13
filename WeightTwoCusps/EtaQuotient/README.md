@@ -2,7 +2,8 @@
 
 The public constructions are `WeightTwoCusps.etaQuotientMF` and
 `WeightTwoCusps.etaQuotientCuspForm`. They accept signed integer exponents at
-every positive level. See [current progress and outstanding work](PROGRESS_2026-11-05.md).
+every positive level. The [basis constructors](../Basis/README.md) use these
+forms to build bases of weight-two cusp forms.
 
 ```lean
 import WeightTwoCusps.EtaQuotient
@@ -143,10 +144,7 @@ modulo a base power and a coefficient norm bound that rules out hidden carries;
 the correctness proof is in [PackedCertificates.lean](QExpansion/PackedCertificates.lean).
 Euler tables use a sequential checker, while candidate values use arrays.
 Euler's pentagonal sum searches only `-sqrt(n)` through `sqrt(n)`, using the
-proved inequality `k² ≤ pentagonal(k)`. The larger-index regressions include
-Ramanujan's coefficient at degree 200 with the default heartbeat limit; that
-case permits recursion depth 4096. These checks do not imply an unlimited
-coefficient range.
+proved inequality `k² ≤ pentagonal(k)`.
 
 `WeightTwoCusps.first_coeffs m f : List ℂ` is defined recursively in
 `WeightTwoCusps/QExpansion.lean`. It lists degrees **0 through `m - 1`**,
@@ -181,25 +179,22 @@ certificate shifts and pads the table linearly, with the leading-zero block
 capped at the requested length. Lifted prefixes use a checked numeral source
 precision before inserting zeros.
 
-The [optimization log](../../benchmarks/eta-coeff/OPTIMIZATION.md) records the
-50- and 100-coefficient benchmarks, retained and rejected experiments, and
-reproduction commands. For a large sequence of coefficient declarations,
-`set_option Elab.async false` reproduces the faster measured batch compilation;
-individual proofs retain the default heartbeat limit.
-
 The evaluator handles period one with a nonnegative infinity sum divisible
 by 24. Symbolic inputs, negative infinity order and nonintegral infinity
 order are left unevaluated. Negative individual exponents are supported.
-See the permanent [coefficient regressions](../Tactic/EtaCoefficientTests.lean)
-and [larger-index checks](../Tactic/EtaCoefficientBenchmarks.lean).
+The [coefficient regressions](../Tactic/EtaCoefficientTests.lean) include
+Ramanujan's discriminant and a quotient with negative exponents.
 
 ## Verification and sources
 
-The exact checked commands and remaining work are recorded in the
-[progress notes](PROGRESS_2026-11-05.md).
+Run the coefficient and prefix tests from the package root.
+
+```sh
+lake build WeightTwoCusps.Tactic.EtaCoefficientTests WeightTwoCusps.Tactic.FirstCoeffsTests
+```
 
 - David Savitt, [*An elementary proof of Newman's eta-quotient theorem*](https://math.jhu.edu/~savitt/papers/pdfs/newman.pdf).
 - Gérard Ligozat, [*Courbes modulaires de genre 1*](https://www.numdam.org/article/MSMF_1975__43__5_0.pdf), §3.2.
 - The attributed rational-cusp transport in `Cusps/Bounds.lean` is adapted
   from [TauCeti](https://github.com/TauCetiProject/TauCeti/blob/e8758b7b2f82b9b1c3f33b992ab8f499b510240f/TauCeti/NumberTheory/ModularForms/Cusps/Rat/Basic.lean)
-  under Apache-2.0; TauCeti is not a dependency.
+  under Apache-2.0.

@@ -56,7 +56,8 @@ The retained extraction, including the algebraic lower bound and principal-level
 equality, passes the full project build with Lean/Mathlib 4.35.0. The downstream
 positive-level dimension formulas for `Γ(N)`, `Γ₀(N)`, and `Γ₁(N)` are now proved.
 Their axiom audits report only `propext`, `Classical.choice`, and `Quot.sound`.
-See [the continuation notes](../PROGRESS_2026-11-04.md) for the build and audit logs.
+The public entry points are [Γ(N)](../Gamma.lean), [Γ₀(N)](../Gamma_0.lean)
+and [Γ₁(N)](../Gamma_1.lean).
 
 The downstream finite-stabilizer argument in `Dimension/GroupTheory/BassSerreHoms.lean`,
 `BassSerreCochains.lean`, and `BassSerreRank.lean` reuses this extraction's

@@ -33,9 +33,8 @@ theorem divisorPowerSum_self (k n : ℕ) :
     Finset.sum_Ico_eq_sum_range]
   simp [Nat.add_comm]
 
-/-- Rational coefficient table for a dilated conductor-one factor of even weight. -/
-def principalTable (k t p : ℕ) : List ℚ :=
-  let b := (bernoulliTable (k + 1))[k]!
+/-- Rational coefficient table given the Bernoulli number at the factor weight. -/
+def principalTableWith (b : ℚ) (k t p : ℕ) : List ℚ :=
   (List.range p).map fun n ↦
     if k = 2 then
       if n = 0 then ((t : ℚ) - 1) / 24 else
@@ -44,11 +43,15 @@ def principalTable (k t p : ℕ) : List ℚ :=
     else if n = 0 then -b / (2 * k)
     else if t ∣ n then (divisorPowerSum (k - 1) (n / t) (n / t) : ℚ) else 0
 
+/-- Rational coefficient table for a dilated conductor-one factor of even weight. -/
+def principalTable (k t p : ℕ) : List ℚ :=
+  principalTableWith (bernoulliTable (k + 1))[k]! k t p
+
 theorem first_coeffs_principal (k t : ℕ+) (α β : DirichletCharacter ℂ 1)
     (he : Even (k : ℕ)) (p : ℕ) :
     first_coeffs p (productFactor k α β t) =
       (principalTable k t p).map (Rat.cast : ℚ → ℂ) := by
-  rw [first_coeffs_eq_map_range, principalTable, List.map_map]
+  rw [first_coeffs_eq_map_range, principalTable, principalTableWith, List.map_map]
   apply List.map_congr_left
   intro n _
   by_cases hk : (k : ℕ) = 2
@@ -66,6 +69,15 @@ theorem first_coeffs_principal (k t : ℕ+) (α β : DirichletCharacter ℂ 1)
       simpa using bernoulli'_lookup (k : ℕ)
     · by_cases hd : (t : ℕ) ∣ n <;>
         simp [hk, hn, hd, fourierCoeff, twistedDivisorSum_modOne_eq_sigma, divisorPowerSum_self]
+
+/-- Reuse one checked Bernoulli table across all factor weights of a basis. -/
+theorem first_coeffs_principal_with_table (k t : ℕ+) (α β : DirichletCharacter ℂ 1)
+    (he : Even (k : ℕ)) (p : ℕ) {n : ℕ} {bs : Array ℚ}
+    (ht : bernoulliTable n = bs) (hk : (k : ℕ) < n) :
+    first_coeffs p (productFactor k α β t) =
+      (principalTableWith bs[(k : ℕ)]! k t p).map (Rat.cast : ℚ → ℂ) := by
+  rw [first_coeffs_principal k t α β he, principalTable, ← ht,
+    bernoulliTable_correct n k hk, bernoulli'_lookup]
 
 /-- Finite rational convolution, with arrays for constant-time access at either end. -/
 def ratProduct (p : ℕ) (xs ys : List ℚ) : List ℚ :=
@@ -163,5 +175,16 @@ theorem first_coeffs_nil_column (p : ℕ) :
 theorem replace_rat_prefix {f : ℍ → ℂ} {p : ℕ} {xs ys : List ℚ}
     (h : first_coeffs p f = xs.map Rat.cast) (hc : xs = ys) :
     first_coeffs p f = ys.map Rat.cast := hc ▸ h
+
+/-- Keep the executable rational series in a prefix lemma. The proof identifies the
+entire window with the form, so a literal query can use a shorter verified evaluation. -/
+def rationalWindow {p : ℕ} (f : ℍ → ℂ) (xs : List ℚ)
+    (_ : first_coeffs p f = xs.map Rat.cast) : List ℂ := xs.map Rat.cast
+
+theorem rationalWindow_entry {p : ℕ} {f : ℍ → ℂ} {xs : List ℚ}
+    (h : first_coeffs p f = xs.map Rat.cast) (n : ℕ) (hn : n < p) {v : ℂ}
+    (entry : (qExpansion 1 f).coeff n = v) :
+    (rationalWindow f xs h)[n]'(by simpa [rationalWindow, ← h] using hn) = v :=
+  (coeff_of_prefix h n hn).symm.trans entry
 
 end WeightTwoCusps.Eisenstein.Tactic

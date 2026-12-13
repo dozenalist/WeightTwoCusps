@@ -57,6 +57,14 @@ theorem quadraticIntegral {N : ℕ} [NeZero N] (xs : List ℕ) (h₁ h₂) (n : 
   · exact Subring.pow_mem _ (Subring.neg_mem _ (Subring.one_mem _)) _
   · exact Subring.zero_mem _
 
+/-- Apply the integral scaling certificate to an unshifted single series. -/
+theorem clearsSingle (D : ℕ) (m : ℤ) (c : ℂ) (f : ℍ → ℂ)
+    (hf : ∀ n, (D : ℂ) * (qExpansion 1 f).coeff n ∈ integerCoefficients)
+    (hc : c = (m : ℂ) * D) (n : ℕ) :
+    c * (qExpansion 1 f).coeff n ∈ integerCoefficients := by
+  rw [hc, mul_assoc]
+  exact Subring.mul_mem _ (intCast_mem _ _) (hf n)
+
 theorem clearsProduct (w D E : ℕ) (m : ℤ) (c : ℂ) (f g : ℍ → ℂ)
     (ha : AnalyticAt ℂ (cuspFunction 1 f) 0) (hb : AnalyticAt ℂ (cuspFunction 1 g) 0)
     (hf : ∀ n, (D : ℂ) * (qExpansion 1 f).coeff n ∈ integerCoefficients)

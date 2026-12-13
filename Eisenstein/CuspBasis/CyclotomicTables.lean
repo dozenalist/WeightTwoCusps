@@ -128,21 +128,33 @@ def take (t : FourierTable m p f) (q : ℕ) (h : q ≤ p) : FourierTable m q f w
 
 end FourierTable
 
-private theorem val_fold (xs : List Poly) :
-    val (xs.foldr Poly.add []) = (xs.map val).sum := by
+private theorem evalAt_fold (z : ℂ) (xs : List Poly) :
+    Poly.evalAt z (xs.foldr Poly.add []) = (xs.map (Poly.evalAt z)).sum := by
   induction xs with
   | nil => simp
-  | cons x xs ih => simp [Poly.val_add, ih]
+  | cons x xs ih => simp [Poly.AtRoot.val_add, ih]
 
-/-- Certify a left inverse without asking a ring tactic to discover the root relation. -/
+/-- Check the left-inverse identity in rational polynomial coordinates. -/
+abbrev IsDual {d : ℕ} (lower : Poly) (a b : Matrix (Fin d) (Fin d) Poly) : Prop :=
+  ∀ i j, Poly.trim (Poly.reduce lower ((List.ofFn fun t ↦ Poly.mul (a i t) (b t j)).foldr
+    Poly.add [])) = if i = j then [1] else []
+
+/-- A checked polynomial identity gives a left inverse at every complex root
+that satisfies the supplied monic relation. -/
+theorem checkedDualAt {d : ℕ} {z : ℂ} (lower : Poly)
+    (hr : z ^ lower.length = Poly.evalAt z lower) (a b : Matrix (Fin d) (Fin d) Poly)
+    (h : IsDual lower a b) (i j : Fin d) :
+    ∑ t, Poly.evalAt z (a i t) * Poly.evalAt z (b t j) = (1 : Matrix (Fin d) (Fin d) ℂ) i j := by
+  have he := congrArg (Poly.evalAt z) (h i j)
+  simpa [Poly.AtRoot.val_trim, Poly.AtRoot.val_reduce lower hr, evalAt_fold, Poly.AtRoot.val_mul,
+    Function.comp_def, Fin.sum_ofFn, Matrix.one_apply, apply_ite] using he
+
+/-- Specialize the left-inverse certificate to PARI's cyclotomic embedding. -/
 theorem checkedDual {d : ℕ} (lower : Poly)
     (hr : ZMod.stdAddChar (1 : ZMod m)^lower.length = val lower)
     (a b : Matrix (Fin d) (Fin d) Poly)
-    (h : ∀ i j, Poly.trim (Poly.reduce lower ((List.ofFn fun t ↦ Poly.mul (a i t) (b t j)).foldr
-        Poly.add [])) = if i = j then [1] else []) (i j : Fin d) :
-    ∑ t, val (a i t) * val (b t j) = (1 : Matrix (Fin d) (Fin d) ℂ) i j := by
-  have he := congrArg val (h i j)
-  simpa [Poly.val_trim, Poly.val_reduce lower hr, val_fold, Poly.val_mul, Function.comp_def,
-    Fin.sum_ofFn, Matrix.one_apply, apply_ite] using he
+    (h : IsDual lower a b) (i j : Fin d) :
+    ∑ t, val (a i t) * val (b t j) = (1 : Matrix (Fin d) (Fin d) ℂ) i j :=
+  checkedDualAt lower hr a b h i j
 
 end WeightTwoCusps.Eisenstein.CuspBasis

@@ -182,9 +182,13 @@ private def coveringTable? (p f : Expr) (count : Nat) : MetaM (Option (Array Exp
   unless ← withReducible (isDefEq g f) do return none
   let some size ← getNatValue? (← whnfD m) | return none
   if size < count then return none
-  let proof ← instantiateMVars (mkAppN p args)
+  let mut proof ← instantiateMVars (mkAppN p args)
   if proof.hasExprMVar then return none
-  let some entries ← observing? (readList (← instantiateMVars rhs) count) | return none
+  let mut values ← instantiateMVars rhs
+  if let some literal ← CuspBasis.checkedSelectedWindow? values then
+    proof ← mkEqTrans proof (← literal.getProof)
+    values := literal.expr
+  let some entries ← observing? (readList values count) | return none
   if entries.size != count then return none
   if size == count then return some (entries, proof)
   have c : Q(ℕ) := toExpr count
@@ -200,10 +204,15 @@ private def complexLiteral (v : Rat) : MetaM Q(ℂ) := do
   return if v < 0 then q(-$qv) else qv
 
 private def productTable (g h : Expr) (count : Nat) : MetaM (Array Expr × Expr) := do
+  let prefixFn := mkApp (mkConst ``first_coeffs) (toExpr count)
+  match_expr g with
+  | CuspBasis.withVerifiedPrefix _ f _ pf =>
+    if let some (entries, cert) ← coveringTable? pf f count then
+      return (entries, ← mkEqTrans (← mkCongrArg prefixFn h) cert)
+  | _ => pure ()
   let (values, model) ← rationalProductPrefix g count
   let entries ← values.mapM complexLiteral
   let some table ← checkRationalHint model (← mkListLit q(ℂ) entries) | failure
-  let prefixFn := mkApp (mkConst ``first_coeffs) (toExpr count)
   return (entries.toArray, ← mkEqTrans (← mkCongrArg prefixFn h) (← table.getProof))
 
 private def getTable (b : Expr) (index : Nat) (f : Expr) (count : Nat) :

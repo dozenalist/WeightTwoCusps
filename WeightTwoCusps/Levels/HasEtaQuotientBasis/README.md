@@ -101,12 +101,11 @@ oldforms must also have the `eq_eta` identity from section 4. Record the
 source table section and its partial-span status; an exponent-based name
 makes no assertion that the form is a normalized Hecke newform.
 
-Export supporting form modules individually from `WeightTwoCusps.lean`,
-using imports such as
+Use `public import` in the oldform module for each supporting source, such as
 `WeightTwoCusps.Levels.WithoutEtaQuotientBasis.«23».New.«23_eta_1p2_23p2»`.
-The coefficient-prefix fallback in section 3 applies here too. They
-receive the same build and axiom checks as forms at complete levels,
-but no dimension, independence, or full-basis certificate is required.
+The complete basis imports the oldform, so `WeightTwoCusps.lean` exports the
+source transitively. Supporting forms receive the same coefficient, build
+and axiom checks as forms at complete levels.
 Leave zero-rank levels without a folder unless a specific additional
 cuspidal eta quotient has been established and is needed.
 
@@ -345,8 +344,8 @@ eta complement:
 Add `public import WeightTwoCusps.Levels.HasEtaQuotientBasis.«N».Basis`
 to `WeightTwoCusps.lean`, replacing `N` with the numeral. Document the
 basis order, names, identifications, and sources in the level files.
-For levels under `WithoutEtaQuotientBasis/`, export the individual form
-files instead and omit this basis-construction step.
+For levels under `WithoutEtaQuotientBasis/`, follow the supporting-source
+instructions in section 2 and omit this basis-construction step.
 `TABLE.md` preserves the supplied report data: do not alter its exponent
 vectors, dimensions, or report order to accommodate a naming choice.
 
@@ -374,18 +373,16 @@ rule, and verify that no stale declaration references or module imports
 remain. Filenames must match their declaration stems. Preserve LMFDB labels
 and oldform names when only the remaining eta declarations are renamed.
 
-The remaining folders through level 500 have been generated, but their full
-library build and axiom audit are not yet complete. The determinant regressions
-include numerical matrices through size 12 and the level-42 basis. The largest
-basis occurs at level 462 and has dimension 89. Its matrix test using mapped
-lists exceeds the default heartbeat budget during entry reduction, and the
-corresponding matrix-literal check remains unfinished. The full level rollout
-is paused at this resource limitation. Do not treat the generated folders as fully verified until the
-checks above pass.
+The table covers levels 1 through 500 and lists 99 positive-dimensional
+spaces with complete eta bases. The largest is [level 462](462/Basis.lean).
+It uses `cuspFormBasis` with 89 forms in table order, each with a prefix
+through degree 99.
 
-The optimization work recorded in [OPTIMIZATION_PROGRESS.md](../../../../OPTIMIZATION_PROGRESS.md)
-adds checked 90-coefficient prefixes for all 89 level-462 forms and improves
-reciprocal-table evaluation. Level 462 retains its plain `cuspFormBasis`
-application and table order; no separate numerical determinant certificate is
-used. Its compilation under the default heartbeat budget and the complete
-levels-1–500 validation remain outstanding.
+Run [ValidateLevels.ps1](../../../scripts/ValidateLevels.ps1) from the package
+root in PowerShell to build the library and regression tests, compare the
+exports with the table, and audit the level declarations. A successful run
+writes its summary to `.lake/LevelValidation.json`.
+
+```powershell
+./scripts/ValidateLevels.ps1
+```

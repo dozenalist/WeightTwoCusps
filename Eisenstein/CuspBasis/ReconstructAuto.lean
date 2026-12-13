@@ -6,7 +6,7 @@ public import Eisenstein.CuspBasis.Reconstruction
 /-! # Reconstruct a character cusp form without naming its basis
 
 `cusp_form_from_coeffs [0, 3]` reads the character, level, and weight from the goal.
-The same PARI search supplies the dimension and product data. The generated echelon
+The same native search supplies the dimension and product data. The generated echelon
 basis and the Sturm prefix are checked before the form is returned.
 -/
 

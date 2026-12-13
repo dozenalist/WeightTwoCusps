@@ -2,6 +2,7 @@ module
 
 public import WeightTwoCusps.Basis.Basic
 public import WeightTwoCusps.Basis.Determinant
+public import WeightTwoCusps.Tactic.CuspBasis
 public import WeightTwoCusps.Tactic.IntegerDeterminant
 public import WeightTwoCusps.Tactic.Gamma_0
 public import WeightTwoCusps.Tactic.Gamma_1
@@ -642,13 +643,15 @@ macro "cusp_basis_independent" " using " c:term : tactic =>
       (h := 1) (by positivity) (by cusp_basis_period) _ $c
      cusp_basis_det))
 
-/-- Compatibility dispatcher. Constructors use the specialized tactics. -/
-macro "cusp_basis" : tactic =>
-  `(tactic| first
-    | assumption
-    | cusp_basis_dimension
-    | cusp_basis_det
-    | cusp_basis_independent)
+-- Leave basis-valued goals to the product constructor when both tactics are imported.
+elab_rules : tactic
+  | `(tactic| cusp_basis) => withMainContext do
+    unless ← isProp (← getMainTarget) do throwUnsupportedSyntax
+    evalTactic (← `(tactic| first
+      | assumption
+      | cusp_basis_dimension
+      | cusp_basis_det
+      | cusp_basis_independent))
 
 /-- Prove independence using an explicitly selected vector of q-indices. -/
 macro "cusp_basis" " using " c:term : tactic =>

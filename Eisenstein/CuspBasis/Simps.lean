@@ -1,6 +1,12 @@
 module
 
-public import Eisenstein.CuspBasis.Certificate
+public import Eisenstein.CuspBasis.Entries
+public import Eisenstein.CuspBasis.SelectedLevelOne
+public import Eisenstein.CuspBasis.Search.SpanningBasis
+public import Eisenstein.CuspBasis.Search.Normalization
+public meta import Eisenstein.CuspBasis.SelectedLevelOne
+public import Eisenstein.CuspBasis.SelectedWindow
+public meta import Eisenstein.CuspBasis.SelectedWindow
 public import Eisenstein.CuspBasis.EvaluatePrefix
 public import Eisenstein.Tactic.PrefixCache
 public import WeightTwoCusps.Tactic.EtaSimps
@@ -44,6 +50,18 @@ theorem WeightTwoCusps.Eisenstein.coe_cuspFormsFullEquiv (k : ℤ)
     (cuspFormsFullEquiv k f : ℍ → ℂ) = (f.val : ℍ → ℂ) :=
   coe_cuspFormsTrivialEquiv 1 k f
 
+open UpperHalfPlane CongruenceSubgroup in
+theorem WeightTwoCusps.Eisenstein.coe_mappedTrivialBasis {ι : Type} (N : ℕ) [NeZero N] (k : ℤ)
+    (b : Module.Basis ι ℂ (cuspFormsWithCharacter k (1 : DirichletCharacter ℂ N))) (i : ι) :
+    (b.map (cuspFormsTrivialEquiv N k) i : ℍ → ℂ) = ((b i).val : ℍ → ℂ) := by
+  rw [Module.Basis.map_apply, coe_cuspFormsTrivialEquiv]
+
+open UpperHalfPlane in
+theorem WeightTwoCusps.Eisenstein.coe_mappedFullBasis {ι : Type} (k : ℤ)
+    (b : Module.Basis ι ℂ (cuspFormsWithCharacter k (1 : DirichletCharacter ℂ 1))) (i : ι) :
+    (b.map (cuspFormsFullEquiv k) i : ℍ → ℂ) = ((b i).val : ℍ → ℂ) := by
+  rw [Module.Basis.map_apply, coe_cuspFormsFullEquiv]
+
 end
 
 public meta section
@@ -51,6 +69,50 @@ public meta section
 open Lean Meta Elab
 
 namespace WeightTwoCusps.Eisenstein.Tactic
+
+simproc ↓ literalSelectedCoefficient
+    ((CuspBasis.Search.selectedPrefix _ _ _ _ _ _ _)[_]) := fun e => do
+  let_expr GetElem.getElem _ _ _ _ _ xs n bound := e | return .continue
+  let_expr CuspBasis.Search.selectedPrefix level wt label last mode prefer j := xs
+    | return .continue
+  if mode.isConstOf ``Bool.false && (← getNatValue? n) == some 1 then
+    if let some N ← getNatValue? level then
+      if N ≠ 1 then
+        let ne ← mkDecideProof (← mkAppM ``Ne #[level,toExpr 1])
+        let proof := mkAppN (mkConst ``CuspBasis.Search.selectedPrefix_coeff_one)
+          #[level, wt, label, j, prefer, last, ne, bound]
+        return .visit { expr := (← inferType proof).appArg!, proof? := some proof }
+  let some r ← CuspBasis.literalLevelOneEntry? e | return .continue
+  return .done r
+
+/-- Numerical simplification of a selected row shares the checked rational window
+across queries. Generating the prefix lemma itself only needs theorem application. -/
+simproc ↓ literalSelectedWindow
+    (CuspBasis.Search.selectedPrefix _ _ _ _ _ _ _) := fun e => do
+  let some r ← CuspBasis.checkedSelectedWindow? e | return .continue
+  return .done r
+
+simproc ↓ literalProductCoefficient
+    ((CuspBasis.productWindow _ _ _ _ _ _)[_]) := fun e => do
+  let some r ← CuspBasis.literalProductEntry? e | return .continue
+  return .done r
+
+simproc ↓ literalRationalCoefficient ((rationalWindow _ _ _)[_]) := fun e => do
+  let_expr GetElem.getElem _ _ _ _ _ xs i _ := e | return .continue
+  let_expr rationalWindow count f _ window := xs | return .continue
+  let some n ← getNatValue? i | return .continue
+  let some p ← getNatValue? count | return .continue
+  unless n < p do return .continue
+  let some (values, table) ← (observing? (rationalProductPrefix f (n + 1)) : MetaM _)
+    | return .continue
+  let some q := values[n]? | return .continue
+  let value ← mkAppOptM ``Rat.cast #[some (mkConst ``Complex), none,
+    some (Mathlib.Meta.NormNum.mkRawRatLit q)]
+  let bound (size : Expr) := do mkDecideProof (← mkAppM ``LT.lt #[i, size])
+  let coeff ← mkAppM ``coeff_of_prefix #[← table.getProof, i, ← bound (toExpr (n + 1))]
+  let literal ← mkExpectedTypeHint (← mkEqRefl value) (← mkEq (← inferType coeff).appArg! value)
+  let proof ← mkAppM ``rationalWindow_entry #[window, i, ← bound count, ← mkEqTrans coeff literal]
+  return .done { expr := value, proof? := some proof }
 
 /-- Rewrite an underlying form to a checked prefix table, or to another form
 with a certified coefficient evaluator. Parameterized rules are supported. -/
@@ -90,7 +152,13 @@ private partial def productConstructor? (b : Expr) (hints : Option Expr := none)
       (b.appArg!.isAppOf ``cuspFormsTrivialEquiv || b.appArg!.isAppOf ``cuspFormsFullEquiv) then
     let some c ← productConstructor? b.appFn!.appArg! hints | return none
     return some { c with mapped := some b }
+  if b.isAppOf ``CuspBasis.Search.levelOneSelectedBasis then
+    return some ⟨``CuspBasis.Search.levelOneSelectedBasis_apply, b, hints, none⟩
+  if b.isAppOf ``CuspBasis.Search.basisOfSelection then
+    return some ⟨``CuspBasis.Search.basisOfSelection_apply, b, hints, none⟩
   if b.isAppOf ``checkedProductBasis then return some ⟨``checkedProductBasis_apply, b, hints, none⟩
+  if b.isAppOf ``CuspBasis.basisWithEntries then
+    return some ⟨``CuspBasis.basisWithEntries_apply, b, hints, none⟩
   if b.isAppOf ``productBasisOfDualBound then return some ⟨``productBasisOfDualBound_apply, b, hints, none⟩
   if b.isAppOf ``productBasisOfDual then return some ⟨``productBasisOfDual_apply, b, hints, none⟩
   if b.isAppOf ``characterCuspBasis then return some ⟨``characterCuspBasis_apply, b, hints, none⟩
@@ -114,15 +182,20 @@ private partial def vectorEntry (n : Expr) (v i : Expr) (j : Nat) : MetaM Expr :
 private def constructorEntry (c : Constructor) (count i : Expr) (j : Nat) :
     MetaM (Expr × Expr) := do
   let args := c.basis.getAppArgs
-  let trailing := if c.applyLemma == ``characterCuspBasis_apply then 4
-    else if c.applyLemma == ``checkedProductBasis_apply then 10 else 6
-  let rhs ← vectorEntry count args[args.size - trailing]! i j
   let proof := mkAppN (mkConst c.applyLemma) (args.push i)
+  let rhs ← if c.applyLemma == ``CuspBasis.Search.levelOneSelectedBasis_apply ||
+      c.applyLemma == ``CuspBasis.Search.basisOfSelection_apply then
+      pure (← inferType proof).appArg!
+    else do
+      let trailing := if c.applyLemma == ``characterCuspBasis_apply then 4
+        else if c.applyLemma == ``checkedProductBasis_apply then 10
+        else if c.applyLemma == ``CuspBasis.basisWithEntries_apply then 3 else 6
+      vectorEntry count args[args.size - trailing]! i j
   let some mapped := c.mapped | return (rhs, proof)
-  let entry ← mkAppM ``DFunLike.coe #[mapped.appFn!.appArg!, i]
   let lemmaName := if mapped.appArg!.isAppOf ``cuspFormsFullEquiv then
-    ``coe_cuspFormsFullEquiv else ``coe_cuspFormsTrivialEquiv
-  let hmap := mkAppN (mkConst lemmaName) (mapped.appArg!.getAppArgs.push entry)
+    ``coe_mappedFullBasis else ``coe_mappedTrivialBasis
+  let hmap := mkAppN (mkConst lemmaName) (#[← inferType i] ++ mapped.appArg!.getAppArgs ++
+    #[mapped.appFn!.appArg!, i])
   if c.applyLemma != ``characterCuspBasis_apply then return (rhs, ← mkEqTrans hmap proof)
   withLocalDeclD `x (← inferType rhs) fun x => do
     let project ← mkLambdaFVars #[x] (← formFunction x)
@@ -168,10 +241,18 @@ private def lookupContext : MetaM Simp.Context := do
   Simp.mkContext {} (simpTheorems := #[rules]) (congrTheorems := ← getSimpCongrTheorems)
 
 private def prefixProof (lhs : Expr) (ctx : Simp.Context) (hint : Option Expr)
-    (evaluate : Expr → MetaM (List Rat × Simp.Result)) : MetaM Simp.Result := do
+    (evaluate : Expr → MetaM (List Rat × Simp.Result))
+    (symbolic : Expr → MetaM Simp.Result) : MetaM Simp.Result := do
+  match_expr lhs.appArg! with
+  | CuspBasis.withVerifiedPrefix p _ xs proof =>
+    if ← isDefEq lhs.appFn!.appArg! p then return { expr := xs, proof? := some proof }
+  | _ => pure ()
   let (result, _) ← simp lhs ctx #[← Simp.getSimprocs]
   if result.expr.isAppOf ``first_coeffs then
     let f := result.expr.appArg!
+    if hint.isNone && f.isAppOf ``productCombination then
+      if let some window ← observing? (symbolic f) then
+        return { window with proof? := some (← mkEqTrans (← result.getProof) (← window.getProof)) }
     let (_, table) ← try evaluate f
       catch e => throwError "cusp_basis_simps: could not certify 100 coefficients of{indentExpr f}\n\
         Supply an @[cusp_basis_prefix] theorem for this form.\n{e.toMessageData}"
@@ -211,8 +292,24 @@ private def generate (src : Name) (ref : Syntax) : MetaM (Array Name) := do
     if constructor.isNone then
       unless (WeightTwoCusps.Tactic.etaSimpsAttribute.getParam? (← getEnv) src).isSome do
         WeightTwoCusps.Tactic.etaSimpsAttribute.attr.add src ref .global
-    let ctx ← lookupContext
-    let evaluate ← productPrefixEvaluator 100
+    let take100 := mkApp (mkConst ``first_coeffs) (toExpr 100)
+    let readPrefix : Expr → Expr → Nat → Option Expr → MetaM Simp.Result ←
+      if let some c := constructor.filter (·.applyLemma == ``CuspBasis.Search.levelOneSelectedBasis_apply) then do
+        pure fun _ i _ _ => do
+          let proof := mkAppN (mkConst ``CuspBasis.levelOneForm_prefix)
+            (c.basis.getAppArgs ++ #[i, toExpr 99])
+          return { expr := (← inferType proof).appArg!, proof? := some proof }
+      else if constructor.any (·.applyLemma == ``CuspBasis.Search.basisOfSelection_apply) then
+        pure fun form _ _ _ => do
+          let_expr CuspBasis.Search.BasisData.form data _ index := form | failure
+          let proof := mkAppN (mkConst ``CuspBasis.Search.selectedData_first100)
+            (data.getAppArgs.push index)
+          return { expr := (← inferType proof).appArg!, proof? := some proof }
+      else do
+        let ctx ← lookupContext
+        let evaluate ← productPrefixEvaluator 100
+        let symbolic ← rationalWindowEvaluator 100
+        pure fun g _ _ hint => prefixProof (mkApp take100 g) ctx hint evaluate symbolic
     let mut generated := #[]
     for j in [:n] do
       let i := if h : j < n then toExpr (⟨j, h⟩ : Fin n) else unreachable!
@@ -224,6 +321,7 @@ private def generate (src : Name) (ref : Syntax) : MetaM (Array Name) := do
           let lhs ← if c.bundled then pure entry else formFunction entry
           declareLemma name ref info.levelParams params lhs rhs proof
           addSimpTheorem simpExtension name true false .global 1000
+          let proof := mkAppN (mkConst name (info.levelParams.map mkLevelParam)) params
           if !c.bundled then pure (lhs, rhs, proof)
           else
             withLocalDeclD `x (← inferType entry) fun x => do
@@ -235,10 +333,9 @@ private def generate (src : Name) (ref : Syntax) : MetaM (Array Name) := do
           withLocalDeclD `x (← inferType entry) fun x => do
             let project ← mkLambdaFVars #[x] (← formFunction x)
             pure (← formFunction entry, ← formFunction rhs, ← mkCongrArg project proof)
-      let take100 := mkApp (mkConst ``first_coeffs) (toExpr 100)
       let prefixName := name.appendAfter "_first_coeffs"
       let hint ← (constructor.bind (·.hints)).mapM (fun v ↦ vectorEntry count v i j)
-      let result ← prefixProof (mkApp take100 g) ctx hint evaluate
+      let result ← readPrefix g i j hint
       let proof ← mkEqTrans (← mkCongrArg take100 heq) (← result.getProof)
       declareLemma prefixName ref info.levelParams params (mkApp take100 f) result.expr proof
       addSimpTheorem cuspBasisPrefixExtension prefixName true false .global 1000

@@ -1,6 +1,7 @@
 module
 
 import Eisenstein.CuspBasis
+import Eisenstein.Characters.«17»
 import Eisenstein.LevelEightThree
 
 /-! Character equalities can transport the membership and dimension proofs while the
@@ -12,6 +13,19 @@ open WeightTwoCusps WeightTwoCusps.Eisenstein UpperHalfPlane
 namespace WeightTwoCusps.Eisenstein.CuspBasis.Tests
 
 noncomputable section
+
+-- The named order-sixteen character requires no stored selection or membership witness.
+@[cusp_basis_simps] def levelSeventeenWeightThree :
+    Module.Basis (Fin 2) ℂ (cuspFormsWithCharacter 3 Conrey.Level17.Char3.character) := by
+  cusp_basis
+
+example : first_coeffs 100 ((levelSeventeenWeightThree 0).val : ℍ → ℂ) =
+    Search.selectedPrefix 17 3 3 (some 99) false true 0 :=
+  levelSeventeenWeightThree_0_first_coeffs
+
+example : first_coeffs 100 ((levelSeventeenWeightThree 1).val : ℍ → ℂ) =
+    Search.selectedPrefix 17 3 3 (some 99) false true 1 :=
+  levelSeventeenWeightThree_1_first_coeffs
 
 @[cusp_basis_simps] def identifiedBasis (χ : DirichletCharacter ℂ 2) (h : χ = 1) :
     Module.Basis (Fin 1) ℂ (cuspFormsWithCharacter 8 χ) := by

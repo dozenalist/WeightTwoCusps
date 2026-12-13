@@ -1,10 +1,50 @@
-# On-demand cusp bases
+# Cusp bases in Lean
 
-`import Eisenstein.CuspBasis` exposes the basis tactic, coefficient attributes
-and Sturm reconstruction. Nonempty automatic searches need PARI/GP with its
-modular forms package. Install `gp` on the path on Unix. On Windows the
-adapter uses `gp.exe` or a WSL installation with `gp` on its path. Set
-`CUSP_BASIS_WSL_DISTRO` if GP lives in a nondefault WSL distribution.
+`cusp_basis` constructs a complex basis indexed by `Fin d`. For every
+positive level $N$ and weight $k\ge3$, the [Lean search](Search.lean)
+produces a basis of $S_k(N,\chi)$ for every Dirichlet character $\chi$.
+This includes dimension zero. The search can fail in weight two.
+
+## A basis and its Fourier coefficients
+
+```lean
+import Eisenstein.CuspBasis
+
+open WeightTwoCusps WeightTwoCusps.Eisenstein UpperHalfPlane
+open scoped MatrixGroups
+noncomputable section
+
+@[cusp_basis_simps] def B : Module.Basis (Fin 3) ℂ (CuspForm 𝒮ℒ 40) := by
+  cusp_basis
+
+#print_cusp_basis B 4
+
+example : (qExpansion 1 (B 2 : ℍ → ℂ)).coeff 3 = 1 := by
+  eisenstein_coeff using B_2_first_coeffs
+
+end
+```
+
+The three printed rows are `[0, 1, 0, 0]`, `[0, 0, 1, 0]` and `[0, 0, 0, 1]`.
+The [attribute](Simps.lean) generates `B_i` and `B_i_first_coeffs` for each
+index. For the ordinary selector, the first lemma gives the sparse product
+expression. The second equates its first 100 coefficients with the corresponding
+`Search.selectedPrefix` row. The proof can leave the search unevaluated.
+Printing runs the executable. Proving a numeral requires a checked evaluation
+or a theorem identifying that coefficient.
+
+`#print_cusp_basis B n` takes a **count** starting at degree zero, up to 100.
+The default count is the Sturm bound. In contrast, `basisWithExpansion` and
+the [JSON script](../scripts/product_basis.lean) take an inclusive last degree.
+
+Other supported spaces include `CuspForm (Gamma0 N) k` and
+`cuspFormsWithCharacter k χ`. Use `1` for the principal character. The tactic
+recognizes named Conrey characters. For another presentation, supply
+`(conrey := a)` and identify the character when needed. The index size `d`
+must equal the dimension. See the [principal](Tests.lean) and
+[nonprincipal](NonprincipalTests.lean) examples.
+
+## Reconstruction and optional properties
 
 ```lean
 import Eisenstein.CuspBasis
@@ -14,168 +54,111 @@ noncomputable section
 
 abbrev S := cuspFormsWithCharacter 12 (1 : DirichletCharacter ℂ 1)
 
-@[cusp_basis_simps] def B : Module.Basis (Fin 1) ℂ S := by
+@[cusp_basis_simps] def D : Module.Basis (Fin 1) ℂ S := by
   cusp_basis +upper_triangular
 
-#print_cusp_basis B 4  -- B 0 = [0, 1, -24, 252]
-#print_cusp_basis B    -- use the Sturm bound as the coefficient count
-
-example : (qExpansion 1 ((B 0).val : ℍ → ℂ)).coeff 2 = -24 := by
-  eisenstein_coeff using B_0_first_coeffs
-
 @[cusp_form_simps] def twiceDelta : S := by
-  cusp_form_from_coeffs [0, 2] using B
+  cusp_form_from_coeffs [0, 2] using D
 
-example : first_coeffs 2 twiceDelta.val = [0, 2] := twiceDelta_first_coeffs
+example : first_coeffs 2 (twiceDelta.val : ℍ → ℂ) = [0, 2] :=
+  twiceDelta_first_coeffs
+
+end
 ```
 
-The print command reads each certified row starting at the constant term.
-An explicit count of 100 prints the entire cache. To include the coefficient
-at the Sturm bound itself, request one more than the bound.
+[Reconstruction](Reconstruction.lean) solves for the basis coordinates
+and checks the supplied list through the character Sturm bound
+$\lfloor k[\mathrm{SL}_2(\mathbb Z):\Gamma_0(N)]/12\rfloor$, including
+degree zero and the bound itself. Sturm's theorem gives uniqueness.
 
-The number in `Fin n` is checked against the computed dimension. Dimension
-zero can often be proved immediately, including by parity. For a principal
-character use `1`. Named `Conrey.LevelN.CharA.character` constants and their
-reducible aliases select the corresponding label. A local equality in either
-direction can identify a character variable with one of these characters.
-For another presentation write `cusp_basis (conrey := a)` and supply the
-character equality when needed. [Character identification examples](CharacterIdentificationTests.lean)
+`+upper_triangular` requests a proof of increasing leading degrees.
+`+integral` scales supported rational expressions to make all coefficients
+integral, including those beyond the Sturm bound. The leading coefficients
+may change. These options perform additional checks and need not succeed for
+every basis. Use `cusp_basis_property D` to retrieve the corresponding
+[properties](Properties.lean).
 
-## Checking an exported matrix
+## Search and correctness
 
-From the repository root, generate a single matrix certificate and run Lean on it.
+Open `WeightTwoCusps.Eisenstein.CuspBasis` to use the `Search` namespace.
+`Search.basis N k a mode prefer` returns sparse expressions.
+`Search.basisWithExpansion N k a last mode prefer` returns those expressions
+and their Fourier rows in the same cyclotomic field. `none` uses the Sturm
+bound and `some m` includes degree $m$. The executable defaults to
+`allowTranslates := true` and `preferCertifiable := false`. Plain
+`cusp_basis` uses the ordinary selector with flags `false true`.
 
-```sh
-python3 Eisenstein/scripts/import_matrix.py --case 4 7 3 -o tmp/GPMatrix.lean
-lake lean tmp/GPMatrix.lean
-```
+For $N>0$, $k\ge3$, $1\le a\le N$ and $\gcd(a,N)=1$, the
+[correctness theorems](Search/Complete.lean) apply for all four flag
+combinations. Applying them requires no proof of a particular run.
 
-The arguments to `--case` are level, weight and Conrey label. The importer also accepts
-a single JSON record on standard input. Its `productIds` maps Lean indices to the
-used one-based GP columns, including gaps. `products` reconstructs each factor
-and its Hecke translate. For catalogue levels the importer supplies the named
-Conrey characters and checks coverage of the singular cusps.
-
-Lean checks `B*C = 0`, `A*C = minor` and `D*minor = 1` using integer polynomial
-arithmetic and one verified relation at the positive primitive root. GP obtains
-candidate cusp entries from `mfslashexpansion` on its Eisenstein subspace and
-recovers product coordinates there by Sturm comparison. The generated
-`basisOfEntries` requires Lean proofs of cusp coverage, the analytic cusp
-and Fourier entries, and the dimension bound. At catalogue levels, `basis` supplies
-the coverage proof and `basis_apply` identifies its entries using `usedCharacter`.
-[Matrix theorem](Matrix.lean) · [Integer checker](CyclotomicMatrix.lean) · [GP export](../scripts/export_product_bases.gp)
-
-`python3 Eisenstein/scripts/test_matrix_export.py --lean-fixture tmp/GPMatrixRegression.lean`
-emits one Lean file for a rational character, a nonreal character with common root
-of order 156, and an empty basis. Run `lake lean tmp/GPMatrixRegression.lean`
-to see the time Lean spends on each of the matrix identities.
-
-`+upper_triangular` orders the basis by strictly increasing first nonzero
-degree. The matrix with basis vectors as rows and Fourier degrees as columns
-is in row echelon form. `+integral` scales each vector until **all** of its
-coefficients are rational integers, including coefficients past the Sturm
-bound. The combination of flags can produce a nonunit pivot. The result is a
-complex basis consisting of integral forms. A basis for a saturated integral
-lattice would require a further saturation calculation.
-
-Use `cusp_basis_property B` to retrieve the stored proof on a goal of the form
-`HasIncreasingPivots (fun i ↦ ((B i).val : ℍ → ℂ)) rows` or
-`HasIntegralExpansion ((B i).val : ℍ → ℂ)`.
-
-## Implementation roadmap
-
-| Stage | Computation and certificate |
+| Theorem | Conclusion |
 | --- | --- |
-| 1. Search | PARI enumerates ordinary products at the target level, solves for the requested cusp subspace, chooses leading degrees and inverts a Fourier minor. Both normalizations transform the product coordinates themselves. [Search and JSON protocol](../scripts/cusp_basis/README.md) |
-| 2. Identify the forms | Construct each character from its exponent data and each vector from its weighted list of products. Check the cusp constants on the divisors of the level. Conductor-one factors, dilations and corrected weight two have explicit constants. For supported character factors the proof also uses the divisors on which their constants can be nonzero. [Cusp constants](CuspConstants.lean) · [Character factors](DisjointProducts.lean) |
-| 3. Certify a basis | Check a left inverse for the selected Fourier minor. For an echelon basis, the increasing leading degrees already prove independence via the triangular determinant theorem. A dimension upper bound gives spanning. The general Cohen–Oesterlé theorem supplies the exact dimension for weights at least two and an executable character kernel. [Triangular proof](Triangular.lean) · [Dimension theorem](../../Dimension/Character/General.lean) · [All-degree denominator proofs](Integral.lean) |
-| 4. Cache coefficients | `@[cusp_basis_simps]` emits `B_i` and `B_i_first_coeffs` at each index. The latter checks degrees 0 through 99 and is stored in the imported Lean environment via `eisenstein_cache`. Principal and real quadratic factors use certified character signs, Bernoulli constants, divisor sums and packed integer convolution. The evaluator shares repeated factors and products across vectors. Other coefficient models can supply a checked `@[cusp_basis_prefix]` theorem. [Prefix evaluator](EvaluatePrefix.lean) · [Attribute](Simps.lean) |
-| 5. Reconstruct | Read the certified columns. Solve at their leading degrees, including nonmonic pivots, and check the weighted sum in every input row. The resulting definition is the explicit sum of scalar multiples of the basis. The character Sturm theorem gives uniqueness. [Reconstruction](Reconstruction.lean) |
+| `Search.basis_eq_ok` | The executable returns `Search.selectedData`. |
+| `Search.basis_ok` | Those ordered expressions form a basis for `Search.targetCharacter N a`. |
+| `Search.basisWithExpansion_eq_ok` | The expansion succeeds with the correct Fourier rows. |
+| `Search.correctSelection` | `Search.IsConrey a χ` identifies the basis and its rows for $\chi$. |
+| `Search.exists_correctSelection` | Each character has a label valid for all weights and modes above. |
 
-The reconstruction list starts at degree zero and includes the Sturm degree
-`⌊k [SL₂(ℤ) : Γ₀(N)] / 12⌋`. Incompatible lists have no corresponding form.
-A registered basis prefix or a local theorem about the relevant basis column
-can discharge the column checks. Rational product columns also support fresh
-evaluation through the requested degree. For larger rational tables, Lean
-checks the entire weighted sum as one exact list equality. Symbolic complex
-inputs use the same linear combination with a proof for each degree.
+[`Search.basisOfSelection`](Search/SpanningBasis.lean) packages the result as
+a Mathlib basis, with `basisOfSelection_apply` and `basisOfSelection_prefix`
+for its entries. For a successful weight-two computation,
+[`basis_ok_of_run`](Search/Correctness.lean) and `basisWithExpansion_ok_of_run`
+give the corresponding conditional results.
 
-For a one-off reconstruction let the result type select the space. The
-following declaration generates its own upper triangular basis from one PARI
-request and produces the same kind of cached coefficient theorem.
+## Why the search succeeds
 
-```lean
-@[cusp_form_simps] def threeDelta : S := cusp_form_from_coeffs [0, 3]
-```
+1. **Periods.** For a normalized newform $g$, the
+   [sum of symmetrized Manin periods](Search/ToricHeckePeriod.lean) over
+   reduced matrices of determinant $n>0$ equals $a_n(g)R(0,1)$, even when
+   $n$ shares a prime factor with the level. The
+   [period](Search/ToricPeriod.lean) is $i\Lambda(g,1)$.
+2. **Nonvanishing.** The functional equation reduces the claim to the
+   upper endpoint for the conjugate form. For $k\ge4$, a mean-square
+   bound and [absolute Euler product convergence](Search/ToricLValue.lean)
+   suffice. In [weight three](Search/ToricWeightThree.lean), odd parity
+   makes $a_p/p$ purely imaginary at primes $p\equiv-1\pmod N$. This
+   improves the Euler factor bound at those primes. A zero at $2$ would
+   then bound every finite sum of their reciprocals by the same constant,
+   contradicting the von Mangoldt residue estimate for the progression.
+3. **Reindexing.** The [finite identity](Search/ToricReindex.lean) rewrites
+   the period sum using convolutions of signed divisor sums indexed by
+   $mx+\ell y=n$. Replacing $R(x,y)$ by $R(x,y)-R(x,0)+R(y,0)$ preserves
+   the Manin relations and kills the derivative term. The
+   [boundary correction](Search/ToricNormalization.lean) telescopes to
+   one weighted divisor sum. [Weight extraction](Search/ToricGrading.lean)
+   removes lower weights and the exceptional weight-two series. This proves
+   [`Search.borisovGunnells_newform_toric`](Search/BorisovGunnells.lean),
+   the newform case of Theorem 5.10 of Borisov and Gunnells,
+   [*Toric modular forms of higher weight*](https://arxiv.org/abs/math/0203242).
+4. **Ordinary products.** [Level raising](Search/ToricOldforms.lean) covers
+   oldforms. Character orthogonality and
+   [primitive dilations](Search/ToricPrimitive.lean) express the toric
+   factors in the [normalization](../README.md) used by the catalogue.
+   Projecting to $\chi$ retains singles of character $\chi$ and pairs
+   whose characters multiply to $\chi$. The [Conrey enumeration](Search/CharacterCoverage.lean)
+   covers all characters and the [field loop](Search/TiersComplete.lean)
+   reaches the full character field if necessary.
+5. **Fourier coordinates.** At the split prime $p\equiv1\pmod N$, the
+   [Hecke difference](Search/SplitCusp.lean) $T_p-(1+p^{k-1})I$ maps
+   modular forms onto the cusp space and restricts to an automorphism there.
+   The search chooses independent targets from these differences and solves for
+   their coordinates through the inclusive Sturm bound. The
+   [exact solve](Search/ExhaustiveComplete.lean) succeeds once the
+   ordinary columns span the cusp space, even with translates disabled.
 
-For repeated reconstructions in one space, define the annotated basis once
-and pass it with `using B` to reuse its proofs.
+## Checks
 
-## Coverage and extension points
-
-For an exported GP record, the matrix certificate checks cancellation of the full
-linear combinations at every singular cusp. The importer can construct the
-individual products in their character space for all positive factor weights.
-It preserves the GP order in both the coefficient minor and the resulting basis.
-The roadmap includes commands for the level-four end-to-end check and the full
-catalogue arithmetic check. [Matrix certificates and running times](GP_CERTIFICATION_ROADMAP.md)
-
-The search considers ordinary products in weights at least two. The analytic
-proof of membership and the dimension upper bound determine which positive
-spaces Lean can complete. The principal-character checker handles rational
-sums of dilated conductor-one factors of even weight at least four and the
-corrected weight-two factor. For products with character factors of weight at
-least three, `cusp_supported_member` keeps the constant of each such factor
-as a symbol on the denominator divisors where it can be nonzero. The default
-`cusp_basis_member` checks these expressions for cancellation across columns.
-The two GP vectors at weight seven, level four, Conrey 3 both use this check.
-[Membership and Fourier coefficients](../LevelFourSeven.lean)
-
-Other constructions can use
-`(membership := ...)` to prove membership of each generated sum, and the
-dimension check accepts an upper bound from the local context. An integral
-request also requires rational product coordinates and integer-valued factor
-characters. These conditions are checked on the selected product expressions.
-
-At weight three, level eight, Conrey 3, all three PARI products share a
-weight-one Eisenstein factor. The other factors are corrected weight-two
-series. Lean proves that their weighted constants cancel at denominator
-divisors 1 and 8. At divisors 2 and 4 the character forces the common factor
-to have zero constant. The weight-one series equals the eta quotient
-η(2z)³η(4z)³/(2η(z)²η(8z)²). Multiplying by the corrected weight-two sum
-embeds its character space into the one-dimensional cusp space. The Hecke
-relations and the eta quotient's first two coefficients then determine its
-entire Fourier expansion. The catalogue exposes an unconditional `basis`,
-and the live example also certifies its 100 coefficients. [Live tactic example](WeightThreeTests.lean) ·
-[Weight-one identification](../LevelEightWeightOne.lean) · [Cancellation proof](../LevelEightThree.lean)
-
-Reducible names for spaces work directly. A `CuspForm (Gamma0 N) k` goal
-uses the trivial-character equivalence. At full level, import `Eisenstein.CuspBasis`
-and `open scoped MatrixGroups` to write `CuspForm (SL(2, ℤ)) k`,
-`CuspForm (SL(2, Z)) k`, or Mathlib's `CuspForm 𝒮ℒ k`.
-Use `cusp_basis via e` to transport a
-basis to another presentation along a linear equivalence. In that syntax the
-normalizations describe the source basis, so preservation of Fourier
-coefficients in the target depends on the chosen equivalence.
-
-## Reproduce the checks
-
-The [live benchmark](Benchmarks.lean) times the PARI request and individual Lean proof stages,
-checks the four flag combinations on a fixed space, and exercises the coverage limits.
-See the [measurements and failure cases](BENCHMARKS.md).
-
-From the package root, run the following with GP available to Lean.
+From the repository root, run the tests and the
+[benchmark](../../benchmarks/cusp-basis/total-search.lean).
 
 ```sh
-lake build Eisenstein.CuspBasis.Tests Eisenstein.CuspBasis.NonprincipalTests Eisenstein.CuspBasis.WeightThreeTests Eisenstein.CuspBasis.CharacterIdentificationTests Eisenstein.CuspBasis.CuspConstantsTests Eisenstein.CuspBasis.SimpsTests Eisenstein.CuspBasis.ReconstructionTests Eisenstein.CuspBasis.ReconstructAutoTests
+lake build Eisenstein.CuspBasis.Search.Tests
+lake build Eisenstein.CuspBasis.Tests Eisenstein.CuspBasis.NonprincipalTests
+lake env lean -j1 benchmarks/cusp-basis/total-search.lean
 ```
 
-The [four-dimensional example](NonprincipalTests.lean) applies both modifiers
-to weight 6, level 8, Conrey 5. It generates four 100-term tables and reads
-the coefficient −221184 at degree 99 from the first table. Its declaration
-raises `maxHeartbeats` for the initial search and proof. Importing an
-annotated basis makes the checked coefficient tables available to later proofs.
-The [reconstruction tests](ReconstructionTests.lean) include nonunit pivots,
-complex inputs, and incompatible coefficient lists. For the external search
-alone, run `python3 Eisenstein/scripts/cusp_basis/test_request.py` in an
-environment with `gp` on the path.
+The tests check the spanning theorem, search results and generated examples
+against Lean's standard axioms `propext`, `Classical.choice` and `Quot.sound`.
+[Timings](BENCHMARKS.md) separate executable search, expansion, declarations
+and literal coefficient proofs.

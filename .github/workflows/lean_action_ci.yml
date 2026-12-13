@@ -15,3 +15,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: leanprover/lean-action@v1
+      - name: Check cusp bases and coefficient lemmas
+        run: |
+          lake build Eisenstein.Weights Eisenstein.CuspBasis.Tests Eisenstein.CuspBasis.SimpsTests \
+            Eisenstein.CuspBasis.NonprincipalTests Eisenstein.CuspBasis.Search.Tests \
+            Eisenstein.CuspBasis.CharacterIdentificationTests Eisenstein.CuspBasis.ReconstructAutoTests \
+            Eisenstein.CuspBasis.HexInverseTests Eisenstein.CuspBasis.WeightThreeTests \
+            Eisenstein.CuspBasis.CuspConstantsTests Eisenstein.CuspBasis.InfinityCancellationTests \
+            Eisenstein.CuspBasis.PrimitiveFactorTests Eisenstein.CuspBasis.ReconstructionTests \
+            Eisenstein.CuspProduct.Tests Eisenstein.Tactic.Tests WeightTwoCusps.Basis.Tests
+          lake env lean scripts/CheckBasisAxioms.lean
